@@ -1,0 +1,14 @@
+# `prompts/` — Reusable Benchmark Prompt Templates
+
+Prompt templates are plain Markdown files with explicit `{{UPPER_SNAKE_CASE}}` placeholders rendered through `src/prompts.ts` (`renderTemplate`).
+
+## Templates & Required Placeholders
+
+| Template | Renderer | Required Placeholders | Enforced Constraints |
+|---|---|---|---|
+| `prompts/research-controversies.md` | `renderControversyResearchPrompt(domain)` | `{{DOMAIN}}` | Non-empty domain name |
+| `prompts/champion-agent.md` | `renderChampionPrompt({ targetName, targetRepo, minConfigs })` | `{{TARGET_NAME}}`, `{{TARGET_REPO}}`, `{{MIN_CONFIGS}}` | `https://` repo URL; integer `minConfigs >= 2` |
+
+## Invariants
+- Zero unreplaced `{{...}}` tokens may survive template rendering (`renderTemplate` fails closed).
+- `scripts/verify-docs.ts` checks that every template's exact placeholder set matches `src/prompts.ts`.
