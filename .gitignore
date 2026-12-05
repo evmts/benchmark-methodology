@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+.DS_Store
+*.log
+.smithers/runs/
+.smithers/executions/
+.smithers/state/
+.smithers/tmp/
+.smithers/*.db
+.smithers/*.db-*

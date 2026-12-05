@@ -1,0 +1,28 @@
+{
+  "name": "@evmts/benchmark-methodology",
+  "version": "0.1.0",
+  "description": "Reusable Smithers-powered benchmarking methodology skill, statistical verification library, schema validators, and controversy-first research workflow",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/evmts/benchmark-methodology.git"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./stats": "./src/stats.ts",
+    "./schema": "./src/schema.ts",
+    "./prompts": "./src/prompts.ts",
+    "./flows/research-controversies": "./smithers/research-controversies.flow.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "verify:docs": "bun scripts/verify-docs.ts",
+    "verify": "bun run typecheck && bun test && bun run verify:docs"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.3.1",
+    "typescript": "^5.9.3"
+  }
+}
