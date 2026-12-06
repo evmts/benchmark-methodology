@@ -47,5 +47,6 @@ Latency and block-execution distributions are right-skewed and frequently bimoda
 4. **Disclose Outliers, Never Drop Them Silently:** Flag spikes via Tukey fences (`1.5 * IQR`) and Iglewicz-Hoaglin modified Z-scores (`|M| > 3.5` via `detectOutliers()`) so GC pauses and compaction cliffs remain visible to operators.
 
 ## Reference Downstream Adopters
-- [evmts/evm-client-benchmarks](https://github.com/evmts/evm-client-benchmarks) — Full Ethereum execution client suite.
-- [evmts/guillotine](https://github.com/evmts/guillotine) — Cross-EVM benchmark suite (`bench/site/`).
+- [evmts/evm-client-benchmarks](https://github.com/evmts/evm-client-benchmarks) — Full Ethereum execution client suite (Geth, Reth, Nethermind, Besu, Erigon, Ethrex, [ZEVM](https://zevm.sh), and Reth EVM engine swaps).
+- [evmts/guillotine](https://github.com/evmts/guillotine) ([guillotine.tevm.sh](https://guillotine.tevm.sh)) — Cross-EVM benchmark suite (`bench/site/`) comparing Guillotine against [`evmts/evm2-turbo`](https://github.com/evmts/evm2-turbo) and other EVM engines.
+- [Smithers](https://smithers.sh) — Durable workflow engine orchestrating Phase-0 controversy surveys, multi-config champion loops, and tamper-checked verification campaigns.
