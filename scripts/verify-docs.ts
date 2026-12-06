@@ -31,7 +31,7 @@ const errors: string[] = [];
 function collectMarkdownFiles(dir: string): string[] {
   const out: string[] = [];
   for (const entry of readdirSync(dir)) {
-    if (entry === "node_modules" || entry === ".git" || entry === ".jj" || entry === ".smithers") {
+    if (entry === "node_modules" || entry === ".git" || entry === ".jj" || entry === ".smithers" || entry === ".lake") {
       continue;
     }
     const full = resolve(dir, entry);
@@ -66,7 +66,7 @@ if (!existsSync(skillPath)) {
 }
 
 // 2. Validate required spec.md files per folder
-const requiredSpecDirs = [".", "prompts", "smithers"];
+const requiredSpecDirs = [".", "formal", "prompts", "smithers"];
 for (const dir of requiredSpecDirs) {
   const specFile = resolve(ROOT, dir, "spec.md");
   if (!existsSync(specFile)) {

@@ -34,8 +34,16 @@ benchmark-methodology/
 │   ├── stats.ts                           # Percentiles, Tukey/MAD outliers, geomean, Mann-Whitney U, Cliff's delta, bootstrap CI
 │   ├── schema.ts                          # Methodology compliance & controversy-ledger validators
 │   └── prompts.ts                         # Fail-closed prompt template renderer
+├── formal/
+│   ├── spec.md                            # Lean 4 formal verification theorem catalog
+│   ├── lean-toolchain                     # Pinned Lean 4 toolchain (v4.32.0)
+│   ├── lakefile.toml                      # Zero-dependency Lake build (-DwarningAsError=true)
+│   └── BenchmarkMethodologyFormal.lean    # Machine-checked proofs (quantile monotonicity, median bounds, affine equivariance, Fleming-Wallace)
+├── bench/
+│   └── run.ts                             # Reproducible statistical engine microbenchmarks (warmup + p50/p95/p99/ops/s)
 ├── scripts/
-│   └── verify-docs.ts                     # Markdown link, SKILL.md frontmatter, spec.md, and placeholder gate
+│   ├── verify-docs.ts                     # Markdown link, SKILL.md frontmatter, spec.md, and placeholder gate
+│   └── fuzz.ts                            # Deterministic 2,500-trial adversarial distribution & NaN/Inf fuzzer
 └── tests/
     ├── stats.test.ts                      # Unit & edge-case tests for statistical engine
     ├── invariants.test.ts                 # Property-based mathematical & soundness invariant proofs
@@ -49,11 +57,23 @@ Requires [Bun](https://bun.sh/) `>= 1.3`.
 
 ```bash
 bun install
-bun run typecheck     # Strict TypeScript check (tsc --noEmit)
-bun test              # Unit, schema, prompt, docs, and property-based invariant tests
-bun run verify:docs   # Verify SKILL.md frontmatter, local links, folder spec.md files, and prompt placeholders
-bun run verify        # Run all gates (typecheck + test + verify:docs)
+bun run typecheck       # Strict TypeScript check (tsc --noEmit)
+bun test                # Unit, schema, prompt, docs, and property-based invariant tests
+bun run test:fuzz       # 2,500-trial adversarial distribution fuzzer (heavy tails, zeros, ties, extreme scales, NaN/Inf)
+bun run bench           # Reproducible statistical engine microbenchmarks (add -- --smoke for CI mode)
+bun run verify:docs     # Verify SKILL.md frontmatter, local links, folder spec.md files, and prompt placeholders
+bun run verify:formal   # Build Lean 4 formal proofs (cd formal && lake build --wfail; 0 sorry, 0 custom axioms)
+bun run verify          # Run all JS/TS gates (typecheck + test + test:fuzz + bench smoke + verify:docs)
 ```
+
+### Formal Verification (`formal/`)
+
+[`formal/BenchmarkMethodologyFormal.lean`](./formal/BenchmarkMethodologyFormal.lean) provides machine-checked Lean 4 proofs (0 `sorry`, 0 custom axioms, zero external dependencies) covering:
+
+- **Exact R-7 Quantile Monotonicity** (`quantile_monotonicity`): `q₁ ≤ q₂ → quantile xs q₁ ≤ quantile xs q₂`
+- **Median & Summary Bounds** (`quantile_bounds`, `median_bounds`, `summary_quantile_chain`): `min ≤ q1 ≤ p50 ≤ q3 ≤ max`, `p50 ≤ p95 ≤ p99 ≤ max`, `0 ≤ IQR`
+- **Affine Scale-Equivariance** (`quantile_affine_equivariance`, `iqr_affine_scale`): `quantile (a·X + b) q ≈ a · quantile X q + b` and `iqr (a·X + b) ≈ a · iqr X`
+- **Fleming & Wallace (1986) Baseline-Independence** (`fleming_wallace_ratio_cancellation`, `fleming_wallace_baseline_independence`, `fleming_wallace_reciprocal_symmetry`, `prodQ_scale`, `prodQ_bounds`): `ratioProd A C / ratioProd B C ≈ ratioProd A B` and ranking invariance under arbitrary positive baseline replacement `C → D`.
 
 ### Programmatic API
 

@@ -1,0 +1,7 @@
+name = "benchmark_methodology_formal"
+version = "0.1.0"
+defaultTargets = ["BenchmarkMethodologyFormal"]
+moreLeanArgs = ["-DwarningAsError=true"]
+
+[[lean_lib]]
+name = "BenchmarkMethodologyFormal"

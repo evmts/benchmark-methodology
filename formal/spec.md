@@ -1,0 +1,21 @@
+# `formal/` — Lean 4 Formal Verification Specification
+
+## Purpose
+
+Machine-checked mathematical verification (Lean 4 `v4.32.0`, zero external dependencies, `-DwarningAsError=true`) of the core statistical invariants implemented in [`../src/stats.ts`](../src/stats.ts).
+
+## Verified Theorems (`BenchmarkMethodologyFormal.lean`)
+
+1. **`quantile_zero` & `quantile_one`**: Exact Type-7 linear interpolation endpoints (`quantile xs 0 ≈ min(xs)` and `quantile xs 1 ≈ max(xs)`).
+2. **`quantile_monotonicity`**: For any sorted non-empty sample list and `0 ≤ q₁ ≤ q₂ ≤ 1`, `quantile xs q₁ ≤ quantile xs q₂`.
+3. **`quantile_bounds`, `median_bounds`, & `summary_quantile_chain`**: `min ≤ q1 ≤ p50 ≤ q3 ≤ max`, `p50 ≤ p95 ≤ p99 ≤ max`, and `0 ≤ IQR`.
+4. **`quantile_affine_equivariance` & `iqr_affine_scale`**: `quantile (a·X + b) q ≈ a · quantile X q + b` and `iqr (a·X + b) ≈ a · iqr X`.
+5. **`fleming_wallace_ratio_cancellation`**: Exact baseline cancellation `ratioProd A C / ratioProd B C ≈ ratioProd A B` (Fleming & Wallace, 1986).
+6. **`fleming_wallace_baseline_independence`**: Exact ranking invariance under arbitrary positive baseline replacement `ratioProd A C ≤ ratioProd B C ↔ ratioProd A D ≤ ratioProd B D`.
+7. **`fleming_wallace_reciprocal_symmetry`**: `ratioProd A B * ratioProd B A ≈ 1`.
+8. **`prodQ_scale` & `prodQ_bounds`**: Positive homogeneity and `min^n ≤ ∏ X ≤ max^n`.
+
+## Invariants
+
+- **0 `sorry`** and **0 custom `axiom` declarations** (enforced via Lean metaprogramming audit in CI).
+- Build reproducibly via `cd formal && lake build --wfail`.

@@ -1,6 +1,7 @@
 node_modules/
 dist/
 coverage/
+formal/.lake/
 .DS_Store
 *.log
 .smithers/runs/

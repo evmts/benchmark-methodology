@@ -18,8 +18,11 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "bun test",
+    "test:fuzz": "bun scripts/fuzz.ts",
+    "bench": "bun bench/run.ts",
     "verify:docs": "bun scripts/verify-docs.ts",
-    "verify": "bun run typecheck && bun test && bun run verify:docs"
+    "verify:formal": "cd formal && lake build --wfail",
+    "verify": "bun run typecheck && bun test && bun run test:fuzz && bun run bench -- --smoke && bun run verify:docs"
   },
   "devDependencies": {
     "@types/bun": "^1.3.1",
