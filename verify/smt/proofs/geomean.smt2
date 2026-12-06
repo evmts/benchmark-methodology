@@ -1,0 +1,7 @@
+(declare-const a Real)
+(declare-const b Real)
+(declare-const c Real)
+(assert (and (> a 0) (> b 0) (> c 0)))
+(check-sat)
+(assert (not (= (/ (/ a c) (/ b c)) (/ a b))))
+(check-sat)

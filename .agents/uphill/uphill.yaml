@@ -1,0 +1,7 @@
+verification:
+  title: Production source drift
+  run: python3 .agents/uphill/measure.py
+  stale-audit:
+    description: Production safety fingerprints must match every shipped module.
+  stale-models:
+    description: Source pins must match every SMT model.

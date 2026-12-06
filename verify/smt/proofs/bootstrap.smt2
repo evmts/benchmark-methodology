@@ -1,0 +1,5 @@
+(declare-const c Real)
+(assert (and (> c 0) (< c 1)))
+(check-sat)
+(assert (not (let ((tail (/ (- 1 c) 2))) (and (< 0 tail) (< tail (- 1 tail)) (< (- 1 tail) 1)))))
+(check-sat)

@@ -174,3 +174,7 @@ describe("mannWhitneyU, cliffsDelta, and compareDistributions", () => {
     expect(cliffsDelta([4, 5, 6], [1, 2, 3]).delta).toBe(1);
   });
 });
+
+test("interpolates across both finite Number extremes", () => {
+  expect(percentile([-Number.MAX_VALUE, Number.MAX_VALUE], 0.5)).toBe(0);
+});

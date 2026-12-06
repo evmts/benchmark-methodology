@@ -1,0 +1,6 @@
+(declare-const i Int)
+(declare-const j Int)
+(assert (and (>= i 0) (>= j i)))
+(check-sat)
+(assert (not (= (* (+ i j 2) (+ (- j i) 1)) (- (* (+ j 1) (+ j 2)) (* i (+ i 1))))))
+(check-sat)

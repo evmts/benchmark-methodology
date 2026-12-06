@@ -300,6 +300,12 @@ for (let t = 0; t < TRIALS; t++) {
     const ys = genDistribution(rng, DIST_KINDS[(t + 1) % DIST_KINDS.length]!, 3 + (t % 25), false);
     const xSub = xs.slice(0, Math.min(xs.length, 30));
     const mxy = mannWhitneyU(xSub, ys);
+    let pairwiseU = 0;
+    for (const x of xSub) {
+      for (const y of ys) pairwiseU += x > y ? 1 : x === y ? 0.5 : 0;
+    }
+    assert(mxy.u1 === pairwiseU, `trial ${t} exact pairwise rank oracle`);
+    checks++;
     const myx = mannWhitneyU(ys, xSub);
     assertClose(mxy.u1 + mxy.u2, xSub.length * ys.length, 1e-10, 1e-9, `trial ${t} U sum`);
     assertClose(mxy.u1, myx.u2, 1e-10, 1e-9, `trial ${t} U swap`);
@@ -322,7 +328,7 @@ for (let t = 0; t < TRIALS; t++) {
 
   // Schema validator adversarial null/primitive/malformed rejection
   if (t % 50 === 0) {
-    const junk = [null, undefined, 42, "bad", [], { schemaVersion: "2.0" }][t % 6];
+    const junk = [null, undefined, 42, "bad", [], { schemaVersion: "2.0" }][Math.floor(t / 50) % 6];
     const r = validateBenchmarkResult(junk);
     assert(r.valid === false && r.issues.length > 0, `trial ${t} schema rejects malformed input`);
     checks += 1;

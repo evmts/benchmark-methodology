@@ -45,7 +45,7 @@ benchmark-methodology/
 │   └── prompts.ts                         # Fail-closed prompt template renderer
 ├── formal/
 │   ├── spec.md                            # Lean 4 formal verification theorem catalog
-│   ├── lean-toolchain                     # Pinned Lean 4 toolchain (v4.32.0)
+│   ├── lean-toolchain                     # Pinned Lean 4 toolchain (v4.35.0)
 │   ├── lakefile.toml                      # Zero-dependency Lake build (-DwarningAsError=true)
 │   └── BenchmarkMethodologyFormal.lean    # Machine-checked proofs (quantile monotonicity, median bounds, affine equivariance, Fleming-Wallace)
 ├── bench/
@@ -62,7 +62,7 @@ benchmark-methodology/
 
 ## Quickstart & Verification
 
-Requires [Bun](https://bun.sh/) `>= 1.3` (and Lean 4 `v4.32.0` via `elan` for formal proofs).
+Requires [Bun](https://bun.sh/) `>= 1.3` (and Lean 4 `v4.35.0` via `elan` for formal proofs).
 
 ```bash
 bun install
@@ -75,9 +75,22 @@ bun run verify:formal   # Build Lean 4 formal proofs (cd formal && lake build --
 bun run verify          # Run all JS/TS gates (typecheck + test + test:fuzz + bench --smoke + verify:docs)
 ```
 
-### Formal Verification (`formal/`)
+### Cloudflare verification
 
-[`formal/BenchmarkMethodologyFormal.lean`](./formal/BenchmarkMethodologyFormal.lean) builds under Lean 4 `v4.32.0` with zero external dependencies, `-DwarningAsError=true`, **0 `sorry`**, and **0 custom axioms** (audited in [`.github/workflows/ci.yml`](./.github/workflows/ci.yml)):
+| Gate | Measured coverage | Replay |
+| --- | --- | --- |
+| Unit and property tests | 31 passed | `bun test` |
+| Lean differential oracle | 4,096 integer samples compared against the exact rational median | `bun run verify:formal && bun scripts/differential.ts` |
+| SMT models | 6 satisfiable hypotheses and 6 discharged claims, tied to 6 production spans | `python3 verify/smt/run_smt_suite.py` |
+| [Safety audit](./SAFETY.md) | 5 reviewed production modules with zero fingerprint drift | `python3 scripts/check-safety-audit.py` |
+| Distribution fuzzing | 2,500 seeded trials in the smoke campaign | `bun run test:fuzz` |
+| Microbenchmarks | 5 kernels with first-call timings and interleaved warm samples | `bun run bench -- --smoke` |
+
+The SMT models cover confidence-tail ordering, ratio cancellation, tied ranks, Tukey fences, interleaving, and parity acceptance. The Lean oracle compares exact medians on sorted integer inputs with TypeScript results on the original permutations.
+
+## Formal Verification (`formal/`)
+
+[`formal/BenchmarkMethodologyFormal.lean`](./formal/BenchmarkMethodologyFormal.lean) builds under Lean 4 `v4.35.0` with zero external dependencies, `-DwarningAsError=true`, **0 `sorry`**, and **0 custom axioms** (audited in [`.github/workflows/verify.yml`](./.github/workflows/verify.yml)):
 
 - **Exact Type-7 Quantile Monotonicity** (`quantile_zero`, `quantile_one`, `quantile_monotonicity`): `q₁ ≤ q₂ → quantile xs q₁ ≤ quantile xs q₂`.
 - **Median & Summary Bounds** (`quantile_bounds`, `median_bounds`, `summary_quantile_chain`): `min ≤ q1 ≤ p50 ≤ q3 ≤ max`, `p50 ≤ p95 ≤ p99 ≤ max`, and `0 ≤ IQR`.

@@ -8,6 +8,7 @@
  * Usage:
  *   bun bench/run.ts [--smoke] [--iterations <n>] [--json] [--help]
  */
+import assert from "node:assert/strict";
 import {
   bootstrapMedianRatioCI,
   createSeededRng,
@@ -50,6 +51,7 @@ const workloadsB = Array.from({ length: 100 }, () => 1 + rng() * 500);
 
 interface BenchResult {
   name: string;
+  firstUs: number;
   iterations: number;
   warmup: number;
   p50Us: number;
@@ -59,17 +61,11 @@ interface BenchResult {
   opsPerSec: number;
 }
 
-function runBench(name: string, fn: () => unknown): BenchResult {
-  for (let i = 0; i < WARMUP; i++) fn();
-  const timesUs: number[] = [];
-  for (let i = 0; i < ITERATIONS; i++) {
-    const t0 = performance.now();
-    fn();
-    timesUs.push((performance.now() - t0) * 1000);
-  }
+function summarizeBench(name: string, timesUs: number[], firstUs: number): BenchResult {
   const s = summarizeSamples(timesUs);
   return {
     name,
+    firstUs,
     iterations: ITERATIONS,
     warmup: WARMUP,
     p50Us: Number(s.p50.toFixed(2)),
@@ -80,23 +76,51 @@ function runBench(name: string, fn: () => unknown): BenchResult {
   };
 }
 
-const results: BenchResult[] = [
-  runBench("summarizeSamples(n=1000)", () => summarizeSamples(samples1k)),
-  runBench("detectOutliers(n=1000)", () => detectOutliers(samples1k)),
-  runBench("geometricMeanSpeedup(n=100)", () => geometricMeanSpeedup(workloadsA, workloadsB)),
-  runBench("mannWhitneyU(n1=200,n2=200)", () => mannWhitneyU(base200, cand200)),
-  runBench("bootstrapMedianRatioCI(n=100,r=250)", () =>
-    bootstrapMedianRatioCI(workloadsA, workloadsB, { resamples: 250, seed: 42 }),
-  ),
+const cases: [string, () => unknown][] = [
+  ["summarizeSamples(n=1000)", () => summarizeSamples(samples1k)],
+  ["detectOutliers(n=1000)", () => detectOutliers(samples1k)],
+  ["geometricMeanSpeedup(n=100)", () => geometricMeanSpeedup(workloadsA, workloadsB)],
+  ["mannWhitneyU(n1=200,n2=200)", () => mannWhitneyU(base200, cand200)],
+  ["bootstrapMedianRatioCI(n=100,r=250)", () =>
+    bootstrapMedianRatioCI(workloadsA, workloadsB, { resamples: 250, seed: 42 })],
 ];
 
+// Independently known answers guard against a repeatable but incorrect kernel.
+function checkKnownAnswers(): void {
+  assert.equal(summarizeSamples([1, 3, 5, 7]).p50, 4);
+  assert.deepEqual(detectOutliers([1, 2, 3, 4, 100]).outliers.map(x => x.index), [4]);
+  assert.equal(geometricMeanSpeedup([2, 4], [1, 2]), 2);
+  assert.equal(mannWhitneyU([1, 2], [2, 3]).u1, 0.5);
+  const ci = bootstrapMedianRatioCI([4, 4], [2, 2], { resamples: 10, seed: 42 });
+  assert.deepEqual([ci.lower, ci.estimate, ci.upper], [2, 2, 2]);
+}
+
+const measurements = cases.map(([name, fn]) => {
+  const start = performance.now();
+  const first = fn();
+  const firstUs = (performance.now() - start) * 1000;
+  return { name, fn, firstUs, expected: first, times: [] as number[] };
+});
+for (let round = 0; round < WARMUP + ITERATIONS; round++) {
+  for (let slot = 0; slot < measurements.length; slot++) {
+    const entry = measurements[(round + slot) % measurements.length]!;
+    const start = performance.now();
+    const value = entry.fn();
+    const us = (performance.now() - start) * 1000;
+    assert.deepEqual(value, entry.expected, entry.name + " parity mismatch");
+    if (round >= WARMUP) entry.times.push(us);
+  }
+}
+const results = measurements.map(m => summarizeBench(m.name, m.times, m.firstUs));
+
+checkKnownAnswers();
 if (JSON_OUT) {
   console.log(JSON.stringify({ mode: SMOKE ? "smoke" : "full", results }, null, 2));
 } else {
   console.log(`benchmark-methodology bench (${SMOKE ? "smoke" : "full"}, warmup=${WARMUP}, iters=${ITERATIONS}):`);
   for (const r of results) {
     console.log(
-      `  ${r.name.padEnd(38)} p50=${String(r.p50Us).padStart(8)}us  p95=${String(r.p95Us).padStart(8)}us  p99=${String(r.p99Us).padStart(8)}us  ops/s=${r.opsPerSec}`,
+      `  ${r.name.padEnd(38)} p50=${String(r.p50Us).padStart(8)}us  p95=${String(r.p95Us).padStart(8)}us  p99=${String(r.p99Us).padStart(8)}us  iqr=${r.iqrUs}us  first=${r.firstUs.toFixed(2)}us  ops/s=${r.opsPerSec}`,
     );
   }
 }

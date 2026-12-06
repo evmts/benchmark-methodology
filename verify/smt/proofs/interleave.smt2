@@ -1,0 +1,8 @@
+(declare-const round Int)
+(declare-const a Int)
+(declare-const b Int)
+(declare-const n Int)
+(assert (and (> n 0) (>= round 0) (<= 0 a) (< a b) (< b n)))
+(check-sat)
+(assert (not (distinct (mod (+ round a) n) (mod (+ round b) n))))
+(check-sat)

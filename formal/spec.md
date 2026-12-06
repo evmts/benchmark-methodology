@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Machine-checked mathematical verification (Lean 4 `v4.32.0`, zero external dependencies, `-DwarningAsError=true`) of the core statistical invariants implemented in [`../src/stats.ts`](../src/stats.ts).
+Machine-checked mathematical verification (Lean 4 `v4.35.0`, zero external dependencies, `-DwarningAsError=true`) of the core statistical invariants implemented in [`../src/stats.ts`](../src/stats.ts).
 
 ## Verified Theorems (`BenchmarkMethodologyFormal.lean`)
 

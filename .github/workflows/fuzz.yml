@@ -1,0 +1,17 @@
+name: Extended distribution fuzzing
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  distributions:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        seed: [123, 20261206, 4294967295]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun scripts/fuzz.ts --trials 10000 --seed ${{ matrix.seed }}

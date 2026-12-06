@@ -1,0 +1,8 @@
+(declare-const q1 Real)
+(declare-const q3 Real)
+(declare-const k Real)
+(declare-const v Real)
+(assert (and (< q1 q3) (> k 0)))
+(check-sat)
+(assert (not (= (> v (+ q3 (* k (- q3 q1)))) (> (/ (- v q3) (- q3 q1)) k))))
+(check-sat)

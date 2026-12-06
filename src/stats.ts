@@ -118,7 +118,11 @@ export function percentileFromSorted(sorted: readonly number[], q: number): numb
     return loVal;
   }
   const weight = pos - lo;
-  return loVal + weight * (hiVal - loVal);
+  const span = hiVal - loVal;
+  // Opposite finite extremes can overflow the subtraction.
+  return Number.isFinite(span)
+    ? loVal + weight * span
+    : (1 - weight) * loVal + weight * hiVal;
 }
 
 export function percentile(samples: readonly number[], q: number): number {

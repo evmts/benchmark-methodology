@@ -1,0 +1,38 @@
+{
+  "bootstrap": {
+    "file": "src/stats.ts",
+    "start": "export function bootstrapMedianRatioCI(",
+    "end": "\n}",
+    "sha256": "8c8cf6a9fc769ebbacc001931600026f9c8d31dda7daaaf745e2086efbc1eba4"
+  },
+  "geomean": {
+    "file": "src/stats.ts",
+    "start": "export function geometricMeanSpeedup(",
+    "end": "\n}",
+    "sha256": "68602317758ce7883d47b481850755b5b3c78dd5999a36b9e5f38b9a7a6eeefd"
+  },
+  "rank": {
+    "file": "src/stats.ts",
+    "start": "export function mannWhitneyU(",
+    "end": "\n}",
+    "sha256": "3fe16a7c25f9fe2335d64cad515d4f731d3e619cde0b40645ee17f880f2b3bff"
+  },
+  "outlier": {
+    "file": "src/stats.ts",
+    "start": "export function detectOutliers(",
+    "end": "\n}",
+    "sha256": "eab53ac068078af7c3d180fc5767b8310ccc64224283e477dd399c84cab8c793"
+  },
+  "interleave": {
+    "file": "bench/run.ts",
+    "start": "for (let round =",
+    "end": "\nconst results",
+    "sha256": "92715feecb62f98500c6f2a7097fdad10503db799f8430b36e9364d7560771c9"
+  },
+  "parity": {
+    "file": "src/schema.ts",
+    "start": "    if (typeof cfg.parity",
+    "end": "witness (e.g., canonical stateRoot / receiptsRoot / gas parity hash) is required",
+    "sha256": "a27dd1b27beaac876787b9cb4f4faf4dd4c36295901cf63934754d9be64d426f"
+  }
+}
