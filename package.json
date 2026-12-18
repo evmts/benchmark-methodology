@@ -8,6 +8,7 @@
     "type": "git",
     "url": "https://github.com/evmts/benchmark-methodology.git"
   },
+  "files": ["src", "smithers", "prompts", "SKILL.md", "METHODOLOGY.md"],
   "exports": {
     ".": "./src/index.ts",
     "./stats": "./src/stats.ts",
@@ -25,7 +26,7 @@
     "verify": "bun run typecheck && bun test && bun run test:fuzz && bun run bench -- --smoke && bun run verify:docs"
   },
   "devDependencies": {
-    "@types/bun": "^1.3.1",
-    "typescript": "^5.9.3"
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.1.2"
   }
 }
