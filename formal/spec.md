@@ -18,4 +18,16 @@ Machine-checked mathematical verification (Lean 4 `v4.35.0`, zero external depen
 ## Invariants
 
 - **0 `sorry`** and **0 custom `axiom` declarations** (enforced via Lean metaprogramming audit in CI).
-- Build reproducibly via `cd formal && lake build --wfail`.
+- `cd formal && lake build --wfail` builds both the proof library and the `MedianOracle` executable.
+
+## Check a median
+
+From `formal/`, pass one sorted, nonempty sample per line. Separate integers with a single space.
+
+```sh
+printf '1 2 3\n1 2 3 4\n' | lake exe MedianOracle
+```
+
+Each output line gives the numerator and denominator of the exact median. The example prints `4 2` and `5 2`, representing 2 and 2.5. Fractions can be unreduced. A blank line or malformed integer stops the run. Correct the input and rerun.
+
+From the repository root, run `bun run verify:formal && bun scripts/differential.ts` to compare 4,096 seeded samples against TypeScript.
