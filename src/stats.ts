@@ -439,7 +439,7 @@ export function bootstrapMedianRatioCI(
   const resamples = options.resamples ?? 2000;
   const seed = options.seed ?? 0x5eed1234;
 
-  if (confidenceLevel <= 0 || confidenceLevel >= 1) {
+  if (!Number.isFinite(confidenceLevel) || confidenceLevel <= 0 || confidenceLevel >= 1) {
     throw new RangeError(`confidenceLevel must be in (0, 1), got ${confidenceLevel}`);
   }
   if (!Number.isInteger(resamples) || resamples < 10) {
@@ -490,6 +490,9 @@ export function bootstrapMedianRatioCI(
  *   1. Mann-Whitney U two-sided p < alpha (default 0.05)
  *   2. Practical effect size |percentChange| >= minPracticalPercent (default 2%)
  *   3. Bootstrap CI for speedup ratio excludes 1.0
+ *
+ * Alpha must be a probability in [0, 1]. The minimum practical change must
+ * be finite and nonnegative. Zero removes the practical effect threshold.
  */
 export function compareDistributions(
   baseline: readonly number[],
@@ -505,6 +508,12 @@ export function compareDistributions(
   const direction = options.direction ?? "lower-is-better";
   const alpha = options.alpha ?? 0.05;
   const minPracticalPercent = options.minPracticalPercent ?? 2.0;
+  if (!Number.isFinite(alpha) || alpha < 0 || alpha > 1) {
+    throw new RangeError(`alpha must be in [0, 1], got ${alpha}`);
+  }
+  if (!Number.isFinite(minPracticalPercent) || minPracticalPercent < 0) {
+    throw new RangeError(`minPracticalPercent must be finite and nonnegative, got ${minPracticalPercent}`);
+  }
 
   const baselineMedian = percentile(baseline, 0.5);
   const candidateMedian = percentile(candidate, 0.5);

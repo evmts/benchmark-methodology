@@ -143,6 +143,34 @@ describe("mannWhitneyU, cliffsDelta, and compareDistributions", () => {
     expect(res.ratioCi.upper).toBeLessThan(2.2);
   });
 
+  test("compareDistributions recognizes a significant higher-is-better throughput gain", () => {
+    const baseline = [100, 102, 98, 105, 101, 99, 103, 104, 97, 106];
+    const candidate = baseline.map((value) => value * 2);
+    const res = compareDistributions(baseline, candidate, {
+      direction: "higher-is-better",
+      seed: 1337,
+      minPracticalPercent: 0,
+    });
+    expect(res.speedupRatio).toBeCloseTo(2, 12);
+    expect(res.verdict).toBe("faster");
+    expect(res.ratioCi.lower).toBeGreaterThan(1);
+  });
+
+  test("rejects invalid comparison gates before reporting a verdict", () => {
+    const a = [1, 2, 3];
+    const b = [4, 5, 6];
+    for (const alpha of [-0.1, 2, NaN, Infinity, -Infinity]) {
+      expect(() => compareDistributions(a, b, { alpha })).toThrow(/alpha/);
+    }
+    for (const minPracticalPercent of [-1, NaN, Infinity, -Infinity]) {
+      expect(() => compareDistributions(a, b, { minPracticalPercent })).toThrow(/minPracticalPercent/);
+    }
+  });
+
+  test("rejects NaN confidence instead of returning an unusable interval", () => {
+    expect(() => bootstrapMedianRatioCI([1, 2], [3, 4], { confidenceLevel: NaN })).toThrow(/confidenceLevel/);
+  });
+
   test("detects clear latency regression as slower", () => {
     const baseline = [40, 41, 39, 42, 40, 41, 39, 40, 42, 41];
     const candidate = [65, 68, 66, 64, 67, 65, 69, 66, 67, 65];
