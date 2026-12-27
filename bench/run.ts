@@ -11,12 +11,14 @@
 import assert from "node:assert/strict";
 import {
   bootstrapMedianRatioCI,
+  compareDistributions,
   createSeededRng,
   detectOutliers,
   geometricMeanSpeedup,
   mannWhitneyU,
   summarizeSamples,
 } from "../src/stats.ts";
+import { validateControversyLedger } from "../src/schema.ts";
 
 if (process.argv.includes("--help") || process.argv.includes("-h")) {
   console.log(`bench — Reproducible statistical engine benchmarks for evmts/benchmark-methodology
@@ -76,7 +78,22 @@ function summarizeBench(name: string, timesUs: number[], firstUs: number): Bench
   };
 }
 
+const tied = base200.map(x => Math.round(x));
+const spikes = samples1k.map((_, i) => i % 50 === 0 ? 500 : 10);
+const ledger = [
+  "# Findings", "## Existing suites", "Reference suite",
+  ...Array.from({ length: 100 }, (_, i) =>
+    `- Controversy: Case ${i}\n- Our Harness Countermeasure:\n  - Report both measurements for case ${i}`),
+].join("\n");
+const incompleteLedger = ledger.slice(0, ledger.lastIndexOf("- Our Harness"));
+const comparisonOptions = { seed: 135, resamples: 64 };
+
 const cases: [string, () => unknown][] = [
+  ["detectOutliers(zero-IQR,n=1000)", () => detectOutliers(spikes)],
+  ["mannWhitneyU(ties,n=200)", () => mannWhitneyU(tied, tied)],
+  ["compareDistributions(n=100,r=64)", () => compareDistributions(workloadsA, workloadsB, comparisonOptions)],
+  ["validateLedger(100 pairs)", () => validateControversyLedger(ledger)],
+  ["validateLedger(missing final rule)", () => validateControversyLedger(incompleteLedger)],
   ["summarizeSamples(n=1000)", () => summarizeSamples(samples1k)],
   ["detectOutliers(n=1000)", () => detectOutliers(samples1k)],
   ["geometricMeanSpeedup(n=100)", () => geometricMeanSpeedup(workloadsA, workloadsB)],
@@ -87,6 +104,11 @@ const cases: [string, () => unknown][] = [
 
 // Independently known answers guard against a repeatable but incorrect kernel.
 function checkKnownAnswers(): void {
+  assert.equal(detectOutliers(spikes).outliers.length, 20);
+  assert.equal(mannWhitneyU(tied, tied).u1, 20000);
+  assert.equal(compareDistributions(Array(12).fill(4), Array(12).fill(2), comparisonOptions).verdict, "faster");
+  assert.equal(validateControversyLedger(ledger).valid, true);
+  assert.equal(validateControversyLedger(incompleteLedger).issues.length, 1);
   assert.equal(summarizeSamples([1, 3, 5, 7]).p50, 4);
   assert.deepEqual(detectOutliers([1, 2, 3, 4, 100]).outliers.map(x => x.index), [4]);
   assert.equal(geometricMeanSpeedup([2, 4], [1, 2]), 2);

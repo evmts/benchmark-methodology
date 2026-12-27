@@ -653,4 +653,52 @@ theorem prodQ_bounds {lo hi : Q} (hlo : Pos lo) : ∀ {xs : List Q},
     · exact le_trans (mul_le_mul_right hprod_nn hx_bd.2)
         (mul_le_mul_left hhi_nn ih.2)
 
+/-- Type-7 interpolation selects a single observed rank precisely on a grid point. -/
+theorem same_rank_iff (n : Nat) (q : Q) :
+    quantileHi n q = quantileLo n q ↔ q.den ∣ q.num.toNat * (n - 1) := by
+  rw [Nat.dvd_iff_mod_eq_zero]
+  unfold quantileHi quantileRem
+  split <;> omega
+
+/-- Quantiles never interpolate across a skipped sample. -/
+theorem interpolation_width (n : Nat) (q : Q) :
+    quantileHi n q - quantileLo n q ≤ 1 := by
+  unfold quantileHi
+  split <;> omega
+
+/-- A singleton report uses the same sample for every percentile. -/
+theorem singleton_ranks (q : Q) :
+    quantileLo 1 q = 0 ∧ quantileHi 1 q = 0 ∧ quantileRem 1 q = 0 := by
+  simp [quantileHi, quantileLo, quantileRem]
+
+theorem odd_median_ranks (k : Nat) :
+    quantileLo (2*k + 1) half = k ∧ quantileHi (2*k + 1) half = k := by
+  simp [quantileHi, quantileLo, quantileRem, half]
+
+theorem even_median_ranks (k : Nat) :
+    quantileLo (2*k + 2) half = k ∧ quantileHi (2*k + 2) half = k+1 ∧
+      quantileRem (2*k + 2) half = 1 := by
+  simp only [quantileHi, quantileLo, quantileRem, half, Int.toNat_one, Nat.one_mul]
+  split <;> omega
+
+/-- The quartile endpoints use reflected indices for every sample size. -/
+theorem complementary_quartile_ranks (n : Nat) :
+    quantileLo n quarter + quantileHi n threeQuarters = n - 1 ∧
+    quantileLo n threeQuarters + quantileHi n quarter = n - 1 := by
+  let hi (p : Nat) := if p % 4 = 0 then p / 4 else p / 4 + 1
+  change (1 * (n - 1)) / 4 + hi (3 * (n - 1)) = n - 1 ∧
+    (3 * (n - 1)) / 4 + hi (1 * (n - 1)) = n - 1
+  simp only [Nat.one_mul, hi]
+  split <;> split <;> omega
+
+/-- The high endpoints of the reported tails reach the maximum only below
+    the indicated sample count. At the cutoff a full rank lies above them. -/
+theorem tail_rank_cutoffs (n : Nat) :
+    (quantileHi n p95Q = n - 1 ↔ n ≤ 20) ∧
+    (quantileHi n p99Q = n - 1 ↔ n ≤ 100) := by
+  let hi (p : Nat) := if p % 100 = 0 then p / 100 else p / 100 + 1
+  change (hi (95 * (n - 1)) = n - 1 ↔ n ≤ 20) ∧ (hi (99 * (n - 1)) = n - 1 ↔ n ≤ 100)
+  unfold hi
+  constructor <;> split <;> omega
+
 end BenchmarkMethodologyFormal

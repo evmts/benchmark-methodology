@@ -14,6 +14,9 @@ Machine-checked mathematical verification (Lean 4 `v4.35.0`, zero external depen
 6. **`fleming_wallace_baseline_independence`**: Exact ranking invariance under arbitrary positive baseline replacement `ratioProd A C ≤ ratioProd B C ↔ ratioProd A D ≤ ratioProd B D`.
 7. **`fleming_wallace_reciprocal_symmetry`**: `ratioProd A B * ratioProd B A ≈ 1`.
 8. **`prodQ_scale` & `prodQ_bounds`**: Positive homogeneity and `min^n ≤ ∏ X ≤ max^n`.
+9. `same_rank_iff`, `interpolation_width` and `singleton_ranks` characterize the ranks selected for interpolation.
+10. `odd_median_ranks`, `even_median_ranks` and `complementary_quartile_ranks` give the central and reflected indices for either sample parity.
+11. `tail_rank_cutoffs` proves that p95 and p99 use the final order statistic as their upper endpoint exactly through sample sizes 20 and 100, respectively.
 
 ## Invariants
 
