@@ -402,7 +402,7 @@ export function validateBenchmarkSuite(
     for (const issue of res.issues) {
       issues.push({
         rule: issue.rule,
-        path: `suite[${i}].${issue.path.replace(/^\$\.?/, "")}`,
+        path: issue.path.replace(/^\$/, `suite[${i}]`),
         message: issue.message,
       });
     }

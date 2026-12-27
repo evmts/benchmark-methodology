@@ -143,6 +143,18 @@ describe("methodology schema & suite validators", () => {
     expect(res.issues.some((i) => i.rule === "warm_cold_separation")).toBe(true);
   });
 
+  test("reports invalid suite entries at their index and retains nested paths", () => {
+    const missingId = { ...sampleResult("reth"), targetId: "" };
+    const result = validateBenchmarkSuite([sampleResult("geth"), null, 42, "reth", missingId]);
+    expect(result.valid).toBe(false);
+    expect(result.issues.map(({ rule, path }) => [rule, path])).toEqual([
+      ["schema", "suite[1]"],
+      ["schema", "suite[2]"],
+      ["schema", "suite[3]"],
+      ["schema", "suite[4].targetId"],
+    ]);
+  });
+
   test("enforces canonical reference baseline (geth) presence in benchmark suites", () => {
     const rethOnly = validateBenchmarkSuite([sampleResult("reth")], {
       requireReferenceBaselineInSuite: "geth",
