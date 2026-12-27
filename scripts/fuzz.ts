@@ -38,19 +38,19 @@ Options:
   process.exit(0);
 }
 
-function readIntFlag(name: string, fallback: number): number {
+function readIntFlag(name: string, fallback: number, min = 1, max = Number.MAX_SAFE_INTEGER): number {
   const idx = process.argv.indexOf(name);
   if (idx === -1) return fallback;
   const raw = process.argv[idx + 1];
   const parsed = Number(raw);
-  if (!Number.isInteger(parsed) || parsed < 1) {
+  if (!raw?.trim() || !Number.isInteger(parsed) || parsed < min || parsed > max) {
     throw new Error(`Invalid ${name} value: ${String(raw)}`);
   }
   return parsed;
 }
 
 const TRIALS = readIntFlag("--trials", 2500);
-const SEED = readIntFlag("--seed", 0x20261205);
+const SEED = readIntFlag("--seed", 0x20261205, 0, 0xffffffff);
 
 function assert(cond: boolean, msg: string): void {
   if (!cond) {

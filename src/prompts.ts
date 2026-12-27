@@ -6,6 +6,8 @@ const MODULE_DIR = dirname(fileURLToPath(import.meta.url));
 const PROMPTS_DIR = resolve(MODULE_DIR, "../prompts");
 
 const PLACEHOLDER_RE = /\{\{([A-Z0-9_]+)\}\}/g;
+// Any `{{...}}` token, including spaced or lowercase ones that cannot be rendered.
+const TOKEN_RE = /\{\{[^{}]*\}\}/g;
 const HTTPS_URL_RE = /^https:\/\/[a-zA-Z0-9.-]+(\/[^\s]*)?$/;
 
 export interface ChampionPromptParams {
@@ -42,26 +44,31 @@ export function renderTemplate(
       throw new Error(`Missing or empty value for prompt placeholder {{${key}}}`);
     }
   }
-
-  let rendered = template;
-  for (const [key, val] of Object.entries(values)) {
-    rendered = rendered.replaceAll(`{{${key}}}`, val);
+  const unknown = Object.keys(values).filter((key) => !required.includes(key));
+  if (unknown.length > 0) {
+    throw new Error(`Unknown prompt placeholder value(s): ${unknown.join(", ")}`);
   }
 
-  const leftover = extractPlaceholders(rendered);
+  // A callback keeps `$` sequences literal; one pass never expands inserted values.
+  const rendered = template.replace(PLACEHOLDER_RE, (_token, key: string) => values[key]!);
+
+  const leftover = rendered.match(TOKEN_RE) ?? [];
   if (leftover.length > 0) {
-    throw new Error(`Unreplaced prompt placeholder(s) remain: ${leftover.map((k) => `{{${k}}}`).join(", ")}`);
+    throw new Error(`Unreplaced prompt placeholder(s) remain: ${leftover.join(", ")}`);
   }
 
   return rendered;
 }
 
-export function renderControversyResearchPrompt(domain: string): string {
+export function renderControversyResearchPrompt(
+  domain: string,
+  outputPath = "research/controversies.md",
+): string {
   if (!domain || domain.trim().length === 0) {
     throw new RangeError("domain must be a non-empty string");
   }
   const tpl = readFileSync(resolve(PROMPTS_DIR, "research-controversies.md"), "utf8");
-  return renderTemplate(tpl, { DOMAIN: domain.trim() });
+  return renderTemplate(tpl, { DOMAIN: domain.trim(), OUTPUT_PATH: outputPath.trim() });
 }
 
 export function renderChampionPrompt(params: ChampionPromptParams): string {

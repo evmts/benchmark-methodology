@@ -17,7 +17,7 @@ Act as the autonomous maintainer of `evmts/benchmark-methodology`. Work end-to-e
      - `SKILL.md` YAML frontmatter (`name: benchmark-methodology`, valid `description`) is intact.
      - Every documented folder (`.`, `prompts`, `smithers`) contains an accurate `spec.md`.
      - Zero broken relative Markdown links across all `.md` files.
-     - Prompt template placeholders (`prompts/research-controversies.md` -> `[DOMAIN]`, `prompts/champion-agent.md` -> `[MIN_CONFIGS, TARGET_NAME, TARGET_REPO]`) strictly match `src/prompts.ts`.
+     - Prompt template placeholders (`prompts/research-controversies.md` -> `[DOMAIN, OUTPUT_PATH]`, `prompts/champion-agent.md` -> `[MIN_CONFIGS, TARGET_NAME, TARGET_REPO]`) strictly match `src/prompts.ts`.
    - Keep `METHODOLOGY.md`, `SKILL.md`, `README.md`, and `AGENTS.md` aligned with `evmts/evm-client-benchmarks`.
 
 4. **Add Useful Tests & Mathematical / Property Verification**

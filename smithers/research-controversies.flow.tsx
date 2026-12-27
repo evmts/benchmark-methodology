@@ -34,7 +34,7 @@ export function createControversyResearchFlow(
       {
         id: "survey-and-controversies",
         mode: "sequential" as const,
-        prompt: renderControversyResearchPrompt(domain),
+        prompt: renderControversyResearchPrompt(domain, outputPath),
         outputPath: outputPath.trim(),
       },
     ],

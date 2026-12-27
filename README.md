@@ -79,7 +79,7 @@ bun run verify          # Run all JS/TS gates (typecheck + test + test:fuzz + be
 
 | Gate | Measured coverage | Replay |
 | --- | --- | --- |
-| Unit and property tests | 31 passed | `bun test` |
+| Unit and property tests | 40 tests | `bun test` |
 | Lean differential oracle | 4,096 integer samples compared against the exact rational median | `bun run verify:formal && bun scripts/differential.ts` |
 | SMT models | 6 satisfiable hypotheses and 6 discharged claims, tied to 6 production spans | `python3 verify/smt/run_smt_suite.py` |
 | [Safety audit](./SAFETY.md) | 5 reviewed production modules with zero fingerprint drift | `python3 scripts/check-safety-audit.py` |

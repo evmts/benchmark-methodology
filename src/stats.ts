@@ -33,6 +33,7 @@ export interface OutlierEntry {
   readonly index: number;
   readonly value: number;
   readonly reason: "tukey_low" | "tukey_high" | "mad_extreme";
+  /** Tukey distances are in IQR units. With zero IQR, off-fence distances saturate at Number.MAX_VALUE. */
   readonly score: number;
 }
 
@@ -200,21 +201,21 @@ export function detectOutliers(
   const outliers: OutlierEntry[] = [];
   for (let i = 0; i < samples.length; i++) {
     const v = samples[i]!;
-    if (summary.iqr > 0 && v < lowerFence) {
+    if (v < lowerFence) {
       outliers.push({
         index: i,
         value: v,
         reason: "tukey_low",
-        score: (summary.q1 - v) / summary.iqr,
+        score: summary.iqr === 0 ? Number.MAX_VALUE : (summary.q1 - v) / summary.iqr,
       });
       continue;
     }
-    if (summary.iqr > 0 && v > upperFence) {
+    if (v > upperFence) {
       outliers.push({
         index: i,
         value: v,
         reason: "tukey_high",
-        score: (v - summary.q3) / summary.iqr,
+        score: summary.iqr === 0 ? Number.MAX_VALUE : (v - summary.q3) / summary.iqr,
       });
       continue;
     }

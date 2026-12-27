@@ -6,7 +6,7 @@ Contains the portable Phase-0 workflow definition imported or mirrored by downst
 - **`smithers/research-controversies.flow.tsx`**:
   - Exports `createControversyResearchFlow(domain, outputPath?)` and a default export configured for `"Full Ethereum Execution Clients"`.
   - Uses `renderControversyResearchPrompt` from `../src/prompts.ts` to guarantee zero unreplaced placeholders.
-  - Emits structured findings to `research/controversies.md`, which downstream repos validate with `validateControversyLedger` (`src/schema.ts`).
+  - Names `outputPath` (default `research/controversies.md`) in both the stage metadata and the prompt as the destination for structured findings, which downstream repos validate with `validateControversyLedger` (`src/schema.ts`).
 
 ## Verification
 - Type-checked under `bun run typecheck` (`tsc --noEmit`).

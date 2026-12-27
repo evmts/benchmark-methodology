@@ -118,6 +118,33 @@ describe("prompt templates & research-controversies flow", () => {
     expect(custom.stages[0].outputPath).toBe("docs/wasm-controversies.md");
     expect(custom.stages[0].prompt).toContain("WASM Runtimes");
   });
+
+  test("names a custom outputPath in the prompt instead of the default path", () => {
+    const custom = createControversyResearchFlow("WASM", "docs/wasm.md");
+    expect(custom.stages[0].prompt).toContain("docs/wasm.md");
+    expect(custom.stages[0].prompt).not.toContain("research/controversies.md");
+    expect(defaultFlow.stages[0].prompt).toContain("research/controversies.md");
+  });
+
+  test("research prompt's example ledger satisfies validateControversyLedger", () => {
+    const prompt = renderControversyResearchPrompt("WASM Runtimes");
+    const example = prompt.match(/```markdown\n([\s\S]*?)```/)?.[1] ?? "";
+    expect(validateControversyLedger(example)).toEqual({ valid: true, issues: [] });
+  });
+
+  test("renderTemplate inserts values literally in a single pass", () => {
+    expect(renderTemplate("{{X}}", { X: "A$$B" })).toBe("A$$B");
+    expect(renderTemplate("{{X}}", { X: "A$&B" })).toBe("A$&B");
+    // A value is never expanded as a template; a placeholder-like value fails closed.
+    expect(() => renderTemplate("{{A}} {{B}}", { A: "{{B}}", B: "x" })).toThrow("Unreplaced");
+  });
+
+  test("renderTemplate rejects malformed tokens and unknown keys", () => {
+    expect(() => renderTemplate("{{ DOMAIN }}", { DOMAIN: "x" })).toThrow();
+    expect(() => renderTemplate("{{ DOMAIN }}", {})).toThrow("Unreplaced");
+    expect(() => renderTemplate("{{domain}}", {})).toThrow("Unreplaced");
+    expect(() => renderTemplate("{{A}}", { A: "x", B: "y" })).toThrow("Unknown");
+  });
 });
 
 describe("methodology schema & suite validators", () => {
@@ -166,6 +193,46 @@ describe("methodology schema & suite validators", () => {
       requireReferenceBaselineInSuite: "geth",
     });
     expect(withGeth.valid).toBe(true);
+  });
+
+  test("rejects impossible recordedAt timestamps", () => {
+    const issuesFor = (recordedAt: string) =>
+      validateBenchmarkResult({ ...sampleResult(), recordedAt }).issues.map((i) => i.path);
+    for (const bad of [
+      "2026-99-99T99:99:99Z",
+      "2026-13-01T00:00:00Z",
+      "2026-02-29T00:00:00Z",
+      "2026-01-01T24:00:00Z",
+      "2026-01-01T00:00:00+10:60",
+      "1900-02-29T12:00:00Z",
+      "2026-04-31T00:00:00Z",
+    ]) {
+      expect(issuesFor(bad), bad).toEqual(["$.recordedAt"]);
+    }
+    for (const ok of ["0000-02-29T00:00:00Z", "2028-02-29T23:59:59.123Z", "2026-12-31T00:00:00+05:30"]) {
+      expect(issuesFor(ok), ok).toEqual([]);
+    }
+  });
+
+  test("requires each controversy to have its own non-empty countermeasure", () => {
+    const ledger = (...entries: string[]) =>
+      ["# Controversies", "## Existing Suites", "- Suite A", "## Disputes", ...entries].join("\n");
+    const uneven = ledger(
+      "- Controversy: A", "- Countermeasure: one", "- Countermeasure: two", "- Controversy: B",
+    );
+    const blank = ledger(
+      "1. **First**", "   - *Controversy:* A", "   - *Countermeasure:*",
+      "2. **Second**", "   - *Controversy:* B", "   - *Countermeasure:* Drop caches.",
+    );
+    const noText = ledger("- Controversy: unfair", "- Countermeasure:  ");
+    const reversed = ledger("Countermeasure: premature", "Controversy: bias");
+    const noDispute = ledger("- Controversy:", "- Countermeasure: report both");
+    for (const bad of [uneven, blank, noText, reversed, noDispute]) {
+      expect(validateControversyLedger(bad).issues.map((i) => i.rule)).toEqual(["controversy_ledger"]);
+    }
+
+    const nested = ledger("- **Controversy:** A", "- **Our Harness Countermeasure:**", "  - Drop caches.");
+    expect(validateControversyLedger(nested).valid).toBe(true);
   });
 
   test("validates controversy ledger structure", () => {

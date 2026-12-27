@@ -2,7 +2,15 @@
 (declare-const q3 Real)
 (declare-const k Real)
 (declare-const v Real)
-(assert (and (< q1 q3) (> k 0)))
+(define-fun iqr () Real (- q3 q1))
+(define-fun high () Bool (> v (+ q3 (* k iqr))))
+(define-fun low () Bool (< v (- q1 (* k iqr))))
+(assert (and (<= q1 q3) (> k 0)))
 (check-sat)
-(assert (not (= (> v (+ q3 (* k (- q3 q1)))) (> (/ (- v q3) (- q3 q1)) k))))
+; Equal quartiles collapse both fences to the tie. No division is needed.
+(assert (not
+  (ite (= iqr 0)
+    (= (or low high) (distinct v q1))
+    (and (= high (> (/ (- v q3) iqr) k))
+         (= low (> (/ (- q1 v) iqr) k))))))
 (check-sat)

@@ -75,6 +75,20 @@ describe("detectOutliers", () => {
     expect(report.outliers).toEqual([]);
     expect(report.outlierRate).toBe(0);
   });
+
+  test("discloses spikes when most samples tie and IQR and MAD are both zero", () => {
+    const tied = [10, 10, 10, 10, 10, 10, 10, 10];
+    const high = detectOutliers([...tied, 1000]);
+    expect(high.outliers).toEqual([{ index: 8, value: 1000, reason: "tukey_high", score: Number.MAX_VALUE }]);
+    expect(high.outlierRate).toBeCloseTo(1 / 9, 10);
+
+    const low = detectOutliers([1, ...tied]);
+    expect(low.outliers).toEqual([{ index: 0, value: 1, reason: "tukey_low", score: Number.MAX_VALUE }]);
+
+    const both = detectOutliers([1, ...tied, 1000]);
+    expect(both.outliers.map((entry) => entry.index)).toEqual([0, 9]);
+    expect(detectOutliers(tied).outliers).toEqual([]);
+  });
 });
 
 describe("geometricMean & geometricMeanSpeedup", () => {

@@ -21,7 +21,7 @@
     "file": "src/stats.ts",
     "start": "export function detectOutliers(",
     "end": "\n}",
-    "sha256": "eab53ac068078af7c3d180fc5767b8310ccc64224283e477dd399c84cab8c793"
+    "sha256": "a2850021e1dbc96464a5afb766f1f434017e069b489f585a981e5ae59c036a87"
   },
   "interleave": {
     "file": "bench/run.ts",

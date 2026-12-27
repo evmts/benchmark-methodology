@@ -6,7 +6,7 @@ Prompt templates are plain Markdown files with explicit `{{UPPER_SNAKE_CASE}}` p
 
 | Template | Renderer | Required Placeholders | Enforced Constraints |
 |---|---|---|---|
-| `prompts/research-controversies.md` | `renderControversyResearchPrompt(domain)` | `{{DOMAIN}}` | Non-empty domain name |
+| `prompts/research-controversies.md` | `renderControversyResearchPrompt(domain, outputPath?)` | `{{DOMAIN}}`, `{{OUTPUT_PATH}}` | Non-empty domain name and output path (default `research/controversies.md`) |
 | `prompts/champion-agent.md` | `renderChampionPrompt({ targetName, targetRepo, minConfigs })` | `{{TARGET_NAME}}`, `{{TARGET_REPO}}`, `{{MIN_CONFIGS}}` | `https://` repo URL; integer `minConfigs >= 2` |
 
 ## Invariants

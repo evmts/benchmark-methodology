@@ -102,7 +102,7 @@ for (const file of mdFiles) {
 
 // 4. Validate prompt placeholders match renderers
 const expectedPlaceholders: Record<string, string[]> = {
-  "prompts/research-controversies.md": ["DOMAIN"],
+  "prompts/research-controversies.md": ["DOMAIN", "OUTPUT_PATH"],
   "prompts/champion-agent.md": ["MIN_CONFIGS", "TARGET_NAME", "TARGET_REPO"],
 };
 

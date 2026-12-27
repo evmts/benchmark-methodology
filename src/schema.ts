@@ -80,10 +80,20 @@ export interface ValidateOptions {
 
 const HTTPS_URL_RE = /^https:\/\/[a-zA-Z0-9.-]+(\/[^\s]*)?$/;
 const COMMIT_SHA_RE = /^[0-9a-f]{7,40}$/i;
-const ISO_TIMESTAMP_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
+const ISO_TIMESTAMP_RE =
+  /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
 
 function isNonEmptyString(v: unknown): v is string {
   return typeof v === "string" && v.trim().length > 0;
+}
+
+function isIsoTimestamp(v: string): boolean {
+  const match = ISO_TIMESTAMP_RE.exec(v);
+  if (!match) return false;
+  // Day 0 of the following month is the last day of this one.
+  const lastDay = new Date(0);
+  lastDay.setUTCFullYear(Number(match[1]), Number(match[2]), 0);
+  return Number(match[3]) <= lastDay.getUTCDate();
 }
 
 function isPositiveFinite(v: unknown): v is number {
@@ -193,7 +203,7 @@ export function validateBenchmarkResult(
       message: "targetRepo must be a valid https:// repository URL",
     });
   }
-  if (!isNonEmptyString(doc.recordedAt) || !ISO_TIMESTAMP_RE.test(doc.recordedAt)) {
+  if (!isNonEmptyString(doc.recordedAt) || !isIsoTimestamp(doc.recordedAt)) {
     issues.push({
       rule: "schema",
       path: "$.recordedAt",
@@ -433,22 +443,44 @@ export function validateBenchmarkSuite(
   return { valid: issues.length === 0, issues };
 }
 
+const LEDGER_LABEL_RE = /\b(Controversy|(?:Our Harness )?Countermeasure):/gi;
+const LIST_ITEM_RE = /^(\s*)(?:[-*+]|\d+[.)])\s/;
+const WORD_RE = /[\p{L}\p{N}]/u;
+
+/**
+ * Whether the label at `index` has text before `end`: on its own line, or on the next
+ * non-blank line unless that line is a heading or a sibling/parent list item.
+ */
+function hasLabelText(markdown: string, label: string, index: number, end: number): boolean {
+  const start = index + label.length;
+  const [sameLine = "", ...following] = markdown.slice(start, end).split("\n");
+  if (WORD_RE.test(sameLine)) return true;
+  const next = following.find((line) => line.trim().length > 0);
+  if (next === undefined || !WORD_RE.test(next.replace(LIST_ITEM_RE, "")) || /^\s*#/.test(next)) return false;
+  const nextItem = LIST_ITEM_RE.exec(next);
+  if (!nextItem) return true;
+  const labelLine = markdown.slice(markdown.lastIndexOf("\n", index) + 1, start);
+  const labelIndent = labelLine.length - labelLine.trimStart().length;
+  const nextIndent = nextItem[1]!.length;
+  return nextIndent > labelIndent || (nextIndent === labelIndent && !LIST_ITEM_RE.test(labelLine));
+}
+
 /**
  * Validates a Phase-0 `research/controversies.md` ledger:
  * - Must have an H1 heading
  * - Must document at least one existing suite (landscape table or bullet list)
- * - Must catalog at least one fairness controversy paired with a concrete Countermeasure
+ * - Must catalog at least one fairness controversy, each followed by its own non-empty Countermeasure
  */
 export function validateControversyLedger(markdown: string): ValidationResult {
   const issues: ValidationIssue[] = [];
-  if (!/^#\s+.+/m.test(markdown)) {
+  if (!/^#[ \t]+\S/m.test(markdown)) {
     issues.push({
       rule: "controversy_ledger",
       path: "research/controversies.md",
       message: "controversy ledger must begin with an H1 title",
     });
   }
-  const hasLandscapeSection = /^##\s+.*(landscape|existing|suite)/im.test(markdown);
+  const hasLandscapeSection = /^##[ \t]+.*(landscape|existing|suite)/im.test(markdown);
   if (!hasLandscapeSection) {
     issues.push({
       rule: "controversy_ledger",
@@ -456,27 +488,47 @@ export function validateControversyLedger(markdown: string): ValidationResult {
       message: "controversy ledger must include a landscape survey section of existing benchmark suites",
     });
   }
-  const controversyMatches = markdown.match(/\*?Controversy:\*?/gi) ?? [];
-  const countermeasureMatches = markdown.match(/\*?(Our Harness )?Countermeasure:\*?/gi) ?? [];
+  const labels = [...markdown.matchAll(LEDGER_LABEL_RE)];
+  let controversyCount = 0;
+  let unpairedCount = 0;
+  let awaitingCountermeasure = false;
+  for (const [i, label] of labels.entries()) {
+    const hasText = hasLabelText(markdown, label[0], label.index, labels[i + 1]?.index ?? markdown.length);
+    if (label[1]!.toLowerCase() === "controversy") {
+      if (!hasText) {
+        issues.push({
+          rule: "controversy_ledger",
+          path: "research/controversies.md",
+          message: `controversy ${controversyCount + 1} needs a description`,
+        });
+      }
+      controversyCount++;
+      if (awaitingCountermeasure) unpairedCount++;
+      awaitingCountermeasure = true;
+    } else if (hasText) {
+      awaitingCountermeasure = false;
+    }
+  }
+  if (awaitingCountermeasure) unpairedCount++;
 
-  if (controversyMatches.length === 0) {
+  if (controversyCount === 0) {
     issues.push({
       rule: "controversy_ledger",
       path: "research/controversies.md",
       message: "controversy ledger must document at least one explicit Controversy entry",
     });
   }
-  if (countermeasureMatches.length === 0) {
+  if (labels.length === controversyCount) {
     issues.push({
       rule: "controversy_ledger",
       path: "research/controversies.md",
       message: "controversy ledger must pair controversies with concrete Countermeasure rules",
     });
-  } else if (countermeasureMatches.length < controversyMatches.length) {
+  } else if (unpairedCount > 0) {
     issues.push({
       rule: "controversy_ledger",
       path: "research/controversies.md",
-      message: `found ${controversyMatches.length} controversies but only ${countermeasureMatches.length} countermeasures; every controversy requires an explicit countermeasure`,
+      message: `${unpairedCount} of ${controversyCount} controversies lack a non-empty countermeasure; every controversy requires an explicit countermeasure`,
     });
   }
 

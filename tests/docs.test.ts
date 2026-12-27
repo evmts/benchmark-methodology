@@ -16,6 +16,24 @@ describe("docs & repository integrity", () => {
     expect(stdout).toContain("verify-docs OK");
   });
 
+  test("scripts/fuzz.ts accepts only unsigned 32-bit seeds, including zero", () => {
+    const run = (seed: string) =>
+      Bun.spawnSync(["bun", "scripts/fuzz.ts", "--trials", "1", "--seed", seed], {
+        cwd: ROOT,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+    for (const seed of ["0", "4294967295"]) {
+      const result = run(seed);
+      expect(result.exitCode, result.stderr.toString()).toBe(0);
+    }
+    for (const seed of ["", "-1", "4294967296"]) {
+      const result = run(seed);
+      expect(result.exitCode).not.toBe(0);
+      expect(result.stderr.toString()).toContain("Invalid --seed");
+    }
+  });
+
   test("scripts/verify-docs.ts --help prints usage and exits 0", () => {
     const proc = Bun.spawnSync(["bun", "scripts/verify-docs.ts", "--help"], {
       cwd: ROOT,
