@@ -136,19 +136,35 @@ export function percentile(samples: readonly number[], q: number): number {
 export function summarizeSamples(samples: readonly number[]): LatencySummary {
   const sorted = sortedAsc(samples);
   const n = sorted.length;
+  // A power of two shifts the exponent without rounding the significand.
+  // Keep both the sum and squared deviations in range until the final step.
+  const largest = Math.max(Math.abs(sorted[0]!), Math.abs(sorted[n - 1]!));
+  const scale = largest === 0 ? 1 : 2 ** Math.min(1023, Math.floor(Math.log2(largest)));
+  // Reserve one extra bit for rounding in long sums. Avoid shrinking small
+  // residuals all the way to the scale of a much larger cancelling pair.
+  const divisor = largest > Number.MAX_VALUE / (2 * n) ? 2 ** (1 + Math.ceil(Math.log2(n))) : 1;
   let sum = 0;
+  let correction = 0;
   for (const v of sorted) {
-    sum += v;
+    const x = v / divisor;
+    const next = sum + x;
+    correction += Math.abs(sum) >= Math.abs(x) ? (sum - next) + x : (x - next) + sum;
+    sum = next;
   }
-  const mean = sum / n;
+  const estimate = ((sum + correction) / n) * divisor;
+  const mean = Math.min(sorted[n - 1]!, Math.max(sorted[0]!, estimate));
+  const center = mean / scale;
 
   let sqDiffSum = 0;
+  let residual = 0;
   for (const v of sorted) {
-    const d = v - mean;
+    const d = v / scale - center;
     sqDiffSum += d * d;
+    residual += d;
   }
-  const variance = n > 1 ? sqDiffSum / (n - 1) : 0;
-  const stdDev = Math.sqrt(variance);
+  // Correct for rounding of the center, especially for adjacent floats.
+  const corrected = Math.max(0, sqDiffSum - residual * residual / n);
+  const stdDev = n > 1 ? Math.sqrt(corrected / (n - 1)) * scale : 0;
 
   const q1 = percentileFromSorted(sorted, 0.25);
   const p50 = percentileFromSorted(sorted, 0.5);

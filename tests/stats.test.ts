@@ -29,6 +29,33 @@ describe("summarizeSamples & percentile", () => {
     expect(s.p99).toBeCloseTo(49.6, 10);
   });
 
+  test("keeps representable statistics finite across extreme scales", () => {
+    const max = Number.MAX_VALUE;
+    for (const value of [max, -max, 1e200, 1e-200]) {
+      const constant = summarizeSamples(Array(5).fill(value));
+      expect(constant.mean).toBe(value);
+      expect(constant.stdDev).toBe(0);
+    }
+    expect(summarizeSamples([-max, 3e-40, max]).mean).toBe(3e-40 / 3);
+    const nearLimit = Array(9).fill(max / 9);
+    nearLimit[0] *= 1 - 1e-15;
+    const near = summarizeSamples(nearLimit);
+    expect(near.mean).toBeGreaterThanOrEqual(near.min);
+    expect(near.mean).toBeLessThanOrEqual(near.max);
+    expect(Number.isFinite(near.stdDev)).toBe(true);
+    const adjacent = summarizeSamples([1, 1 + Number.EPSILON]);
+    expect(adjacent.stdDev / Number.EPSILON).toBeCloseTo(Math.SQRT1_2, 14);
+    for (const scale of [max, 1e200, 1e-200]) {
+      const pair = summarizeSamples([0, scale]);
+      expect(pair.mean).toBe(scale / 2);
+      expect(pair.stdDev / scale).toBeCloseTo(Math.SQRT1_2, 14);
+      expect(pair.cv).toBeCloseTo(Math.SQRT2, 14);
+      const symmetric = summarizeSamples([-scale, -scale, 0, scale, scale]);
+      expect(symmetric.mean).toBe(0);
+      expect(symmetric.stdDev).toBe(scale);
+    }
+  });
+
   test("handles single-element and constant distributions cleanly", () => {
     const single = summarizeSamples([42]);
     expect(single.min).toBe(42);
