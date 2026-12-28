@@ -7,3 +7,11 @@
 5. **Pinned Hardware & External RSS:** Pin CPU cores (`taskset`), measure Peak RSS externally via OS `wait4` / `cgroup v2`, and disclose host CPU, RAM, NVMe, kernel, and exact commit SHAs.
 6. **Statistical Rigor & Transparent Outlier Disclosure:** Aggregate cross-workload speedups strictly with the geometric mean (`geometricMeanSpeedup`), report `p50`/`p95`/`p99` + `IQR`/`MAD` rather than means alone, test run-to-run changes via Mann-Whitney U + Cliff's delta + seeded bootstrap CIs (`compareDistributions`), and disclose outliers (`detectOutliers`) instead of silently dropping tail spikes.
 7. **Spec-Driven Regenerable UI:** Separate data-agnostic UI components (`@bench/ui`) from benchmark data (`site-data.json`), document every folder with `spec.md`, always retain the canonical reference baseline (e.g., `geth`) in overview tables/ratios, and track updates via versioned `changelog` entries + `localStorage` returning-visitor notifications.
+8. **Try to Reverse the Result:** Before publishing a ranking, race one competitor against itself with the same harness. Publish no ranking unless the whole interval clears that difference. Then change one factor at a time and report every change that reverses or erases the lead:
+   - **Order:** alternate competitors, and also run each in a block.
+   - **Timer:** time the first execution, and start the clock before setup.
+   - **Repeated inputs:** a replay hashes, verifies and parses the same bytes again, so any process-wide cache answers from the second run on. Vary the inputs, or label the result as a cache measurement.
+   - **Build:** swap the size, stable-compiler and cache variants of each competitor.
+   - **Workload:** run at least one other mix of work.
+
+   Count fresh processes as replicates. Timer samples from one process share its memory layout and compiler state, so they are not independent. [EVM Lab](https://github.com/evmts/benchmarks-tevm-sh/tree/main/lab) runs these checks for EVM engines.
