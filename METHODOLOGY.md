@@ -14,4 +14,4 @@
    - **Build:** swap the size, stable-compiler and cache variants of each competitor.
    - **Workload:** run at least one other mix of work.
 
-   Count fresh processes as replicates. Timer samples from one process share its memory layout and compiler state, so they are not independent. [EVM Lab](https://github.com/evmts/benchmarks-tevm-sh/tree/main/lab) runs these checks for EVM engines.
+   Count fresh processes as replicates. Timer samples from one process share its memory layout and compiler state, so they are not independent.
