@@ -1,9 +1,18 @@
 import { describe, expect, test } from "bun:test";
 import { resolve } from "node:path";
+import { renderTemplate } from "../src/prompts.ts";
 
 const ROOT = resolve(import.meta.dir, "..");
 
 describe("docs & repository integrity", () => {
+  test("renderTemplate preserves dollar sequences in replacement values", () => {
+    expect(renderTemplate("Cost: {{PRICE}}", { PRICE: "$5 $$5 $& $` $'" })).toBe("Cost: $5 $$5 $& $` $'");
+  });
+
+  test("renderTemplate rejects placeholders introduced by replacement values", () => {
+    expect(() => renderTemplate("Value: {{VALUE}}", { VALUE: "{{MISSING}}" })).toThrow(/Unreplaced prompt placeholder/);
+  });
+
   test("scripts/verify-docs.ts passes with exit code 0", () => {
     const proc = Bun.spawnSync(["bun", "scripts/verify-docs.ts"], {
       cwd: ROOT,
