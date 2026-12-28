@@ -1,0 +1,7 @@
+{
+  "README.md": [
+    "tests/decision-boundaries.test.ts",
+    "tests/invariants.test.ts",
+    "tests/report-properties.test.ts"
+  ]
+}

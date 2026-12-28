@@ -147,3 +147,15 @@ if (!check.valid) {
 ## License
 
 [MIT](./LICENSE) — Copyright (c) 2026 Tevm Inc.
+
+## Tested behavior
+
+The [decision tests](tests/decision-boundaries.test.ts) check that ties remain in the denominator of Cliff’s delta. They also check the median ratio for groups of unequal size and reject a zero observation in the candidate sample. The [report tests](tests/report-properties.test.ts) compare the mid-rank calculation with independent pair counting.
+
+Run from the repository root.
+
+```sh
+bun test tests/decision-boundaries.test.ts tests/invariants.test.ts tests/report-properties.test.ts
+```
+
+If you change a linked test, update this guide in the same change. [How Smithers checks changes](https://github.com/smithersai/action/blob/201f5da6e2334d60b13ad220f33c391a5403cbab/docs/impact.md)
