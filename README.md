@@ -99,6 +99,8 @@ The SMT models cover confidence-tail ordering, ratio cancellation, tied ranks, T
 
 ## Programmatic API
 
+Run this example with Bun from a file at the repository root. It uses the sample report in [tests/report-fixture.ts](tests/report-fixture.ts). Pass your own parsed report to `validateBenchmarkResult` when checking real measurements.
+
 ```ts
 import {
   compareDistributions,
@@ -107,6 +109,7 @@ import {
   renderChampionPrompt,
   validateBenchmarkResult,
 } from "./src/index.ts";
+import { report } from "./tests/report-fixture.ts";
 
 // Compare two latency sample arrays (throws RangeError on empty or non-finite inputs)
 const comparison = compareDistributions(
@@ -125,7 +128,7 @@ const prompt = renderChampionPrompt({
 });
 
 // Fail-closed compliance check against METHODOLOGY.md
-const check = validateBenchmarkResult(resultPayload);
+const check = validateBenchmarkResult(report());
 if (!check.valid) {
   throw new Error(check.issues.map((i) => `[${i.rule}] ${i.path}: ${i.message}`).join("\n"));
 }
