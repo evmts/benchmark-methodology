@@ -8,8 +8,8 @@ dependencies) for the core mathematical guarantees of `src/stats.ts`:
    - Boundary exactness: `quantile xs 0 ≈ min(xs)` and `quantile xs 1 ≈ max(xs)`
    - Monotonicity: `q₁ ≤ q₂ → quantile xs q₁ ≤ quantile xs q₂`
    - Median & summary bounds: `min ≤ q1 ≤ p50 ≤ q3 ≤ max`, `p50 ≤ p95 ≤ p99 ≤ max`, `0 ≤ IQR`
-   - Affine scale-equivariance: `quantile (a·X + b) q ≈ a · quantile X q + b`
-   - IQR translation-invariance & positive scale-equivariance: `iqr (a·X + b) ≈ a · iqr X`
+   - Affine scale-equivariance (for sample quantiles, `a ≥ 0`): `quantile (a·X + b) q ≈ a · quantile X q + b`
+   - IQR translation-invariance & scale-equivariance (for sample IQRs, `a ≥ 0`): `iqr (a·X + b) ≈ a · iqr X`
 2. **Fleming & Wallace (1986) Geometric-Mean Ratio Aggregation**:
    - Exact ratio baseline cancellation: `ratioProd A C / ratioProd B C ≈ ratioProd A B`
    - Exact ranking baseline-independence: `ratioProd A C ≤ ratioProd B C ↔ ratioProd A D ≤ ratioProd B D`

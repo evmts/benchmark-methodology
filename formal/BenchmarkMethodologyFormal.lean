@@ -402,7 +402,9 @@ theorem quantile_affine_equivariance {xs : List Q} (h_ne : xs ≠ []) (a b : Q)
   exact lerp_affine a b _ _ _
 
 /-- Corollary: IQR is translation-invariant and scale-equivariant:
-`iqr (a·X + b) ≈ a · iqr X`. -/
+`iqr (a·X + b) ≈ a · iqr X`.
+The identity is positional for arbitrary `a`; it describes the IQR of the transformed
+sample only when `0 ≤ a`, because a negative scale reverses the sort order. -/
 theorem iqr_affine_scale {xs : List Q} (h_ne : xs ≠ []) (a b : Q) :
     iqr (xs.map (fun x => a * x + b)) (by simp [h_ne]) ≈ a * iqr xs h_ne := by
   unfold iqr
@@ -430,6 +432,14 @@ theorem iqr_affine_scale {xs : List Q} (h_ne : xs ≠ []) (a b : Q) :
       rw [Int.neg_mul, Int.neg_mul, h]
     exact eqv_neg hq1
   exact eqv_trans (eqv_add hq3 hneg) hsub
+
+-- Negating `[0, 1, 2]` reverses its order: the positional identity yields `-1`,
+-- while the IQR of the re-sorted sample is `1`.
+example :
+    iqr ([ofInt 0, ofInt 1, ofInt 2].map (fun x => ofInt (-1) * x + zero)) (by simp) ≈ ofInt (-1) := by
+  unfold eqv; decide +kernel
+example : iqr [ofInt (-2), ofInt (-1), ofInt 0] (by simp) ≈ one := by
+  unfold eqv; decide +kernel
 
 /-! ## Section 3: Fleming & Wallace (1986) Geometric Mean Ratio Baseline-Independence -/
 
