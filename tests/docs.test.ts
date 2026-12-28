@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { appendFileSync, copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { renderTemplate } from "../src/prompts.ts";
 
@@ -23,6 +25,35 @@ describe("docs & repository integrity", () => {
     const stdout = new TextDecoder().decode(proc.stdout);
     expect(proc.exitCode, `stderr:\n${stderr}\nstdout:\n${stdout}`).toBe(0);
     expect(stdout).toContain("verify-docs OK");
+  });
+
+  test("verify-docs rejects extra lowercase and spaced tokens alongside valid keys", () => {
+    const cwd = mkdtempSync(resolve(tmpdir(), "prompt-check-"));
+    try {
+      for (const dir of ["scripts", "src", "formal", "smithers", "prompts"]) {
+        mkdirSync(resolve(cwd, dir));
+      }
+      for (const dir of [".", "formal", "smithers", "prompts"]) {
+        writeFileSync(resolve(cwd, dir, "spec.md"), "");
+      }
+      writeFileSync(resolve(cwd, "SKILL.md"), "---\nname: benchmark-methodology\ndescription: Test\n---\n");
+      for (const file of ["scripts/verify-docs.ts", "src/prompts.ts", "prompts/research-controversies.md"]) {
+        copyFileSync(resolve(ROOT, file), resolve(cwd, file));
+      }
+      const template = "prompts/champion-agent.md";
+      for (const token of ["", "{{extra}}", "{{ EXTRA }}"]) {
+        copyFileSync(resolve(ROOT, template), resolve(cwd, template));
+        appendFileSync(resolve(cwd, template), token);
+        const proc = Bun.spawnSync(["bun", "scripts/verify-docs.ts"], { cwd });
+        expect(proc.exitCode, proc.stderr.toString()).toBe(token ? 1 : 0);
+        if (token) {
+          expect(proc.stderr.toString()).toContain(template);
+          expect(proc.stderr.toString()).toContain(token);
+        }
+      }
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
   });
 
   test("scripts/fuzz.ts accepts only unsigned 32-bit seeds, including zero", () => {

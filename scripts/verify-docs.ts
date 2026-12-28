@@ -12,7 +12,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { extractPlaceholders } from "../src/prompts.ts";
+import { renderTemplate } from "../src/prompts.ts";
 
 if (process.argv.includes("--help") || process.argv.includes("-h")) {
   console.log(`verify-docs — Validate Markdown links, SKILL.md frontmatter, folder specs, and prompt templates
@@ -112,11 +112,11 @@ for (const [relPath, expected] of Object.entries(expectedPlaceholders)) {
     errors.push(`Missing prompt template: ${relPath}`);
     continue;
   }
-  const actual = extractPlaceholders(readFileSync(full, "utf8"));
-  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
-    errors.push(
-      `Placeholder mismatch in ${relPath}: expected [${expected.join(", ")}], got [${actual.join(", ")}]`,
-    );
+  try {
+    const values = Object.fromEntries(expected.map((key) => [key, "fixture"]));
+    renderTemplate(readFileSync(full, "utf8"), values);
+  } catch (error) {
+    errors.push(`Placeholder mismatch in ${relPath}: ${String(error)}`);
   }
 }
 

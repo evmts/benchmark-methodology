@@ -11,4 +11,4 @@ Prompt templates are plain Markdown files with explicit `{{UPPER_SNAKE_CASE}}` p
 
 ## Invariants
 - Zero unreplaced `{{...}}` tokens may survive template rendering (`renderTemplate` fails closed).
-- `scripts/verify-docs.ts` checks that every template's exact placeholder set matches `src/prompts.ts`.
+- `scripts/verify-docs.ts` renders each template with values for exactly the required keys. Missing or extra keys and unresolved tokens such as `{{extra}}` or `{{ EXTRA }}` fail verification.
