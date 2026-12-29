@@ -99,7 +99,7 @@ The SMT models cover confidence-tail ordering, ratio cancellation, tied ranks, T
 
 ## Programmatic API
 
-Run this example with Bun from a file at the repository root. It uses the sample report in [tests/report-fixture.ts](tests/report-fixture.ts). Pass your own parsed report to `validateBenchmarkResult` when checking real measurements.
+Run [`bun quickstart.ts`](quickstart.ts) from the repository root. It uses the sample report in [tests/report-fixture.ts](tests/report-fixture.ts). Pass your own parsed report to `validateBenchmarkResult` when checking real measurements.
 
 ```ts
 import {
@@ -127,12 +127,26 @@ const prompt = renderChampionPrompt({
   minConfigs: 2,
 });
 
-// Fail-closed compliance check against METHODOLOGY.md
+// Validate the supplied report. Collect the parity evidence separately.
 const check = validateBenchmarkResult(report());
 if (!check.valid) {
   throw new Error(check.issues.map((i) => `[${i.rule}] ${i.path}: ${i.message}`).join("\n"));
 }
+console.log(JSON.stringify({
+  medians: [comparison.baselineMedian, comparison.candidateMedian],
+  outliers: outliers.outliers.map(item => item.value),
+  speedup: Number(speedup.toFixed(2)),
+  valid: check.valid,
+}));
 ```
+
+The medians are in milliseconds. The speedup is the geometric mean across two workloads, rounded to two decimal places.
+
+```json
+{"medians":[12.4,9.8],"outliers":[28.4],"speedup":1.42,"valid":true}
+```
+
+The validator checks the report’s declarations. By default it requires at least two configurations, including both `default` and `tuned`. Each needs a verified parity record with zero mismatches, a positive integer count and a nonempty witness. The benchmark runner must compare the actual state roots, receipts and gas use before recording that evidence.
 
 ## Ecosystem & Downstream Adopters
 

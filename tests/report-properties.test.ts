@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import {
   bootstrapMedianRatioCI, createSeededRng, detectOutliers, geometricMeanSpeedup,
-  mannWhitneyU, renderTemplate, summarizeSamples, validateBenchmarkSuite, validateControversyLedger,
+  mannWhitneyU, renderTemplate, summarizeSamples, validateBenchmarkResult, validateBenchmarkSuite, validateControversyLedger,
 } from "../src/index.ts";
 import { report } from "./report-fixture.ts";
 
@@ -124,5 +124,45 @@ test("generated replacement text containing dollar operators is preserved at eve
   for (let i = 0; i < 64; i++) {
     const value = "x" + Array.from({ length: 12 }, () => parts[Math.floor(rng() * parts.length)]).join("");
     expect(renderTemplate("{{X}}!{{X}}", { X: value })).toBe(value + "!" + value);
+  }
+});
+
+test("the README program and result match the runnable quickstart", async () => {
+  const root = new URL("../", import.meta.url);
+  const readme = (await Bun.file(new URL("README.md", root)).text()).replaceAll("\r\n", "\n");
+  const section = readme.split("## Programmatic API")[1]?.split("\n## ")[0];
+  const code = section?.split("```ts\n")[1]?.split("\n```")[0];
+  const output = section?.split("```json\n")[1]?.split("\n```")[0];
+  if (!code || !output) throw new Error("Expected the README program and its output");
+  const source = await Bun.file(new URL("quickstart.ts", root)).text();
+  expect(code).toBe(source.replaceAll("\r\n", "\n").trimEnd());
+  const proc = Bun.spawnSync([process.execPath, "quickstart.ts"], { cwd: import.meta.dir + "/.." });
+  expect(proc.exitCode).toBe(0);
+  expect(proc.stdout.toString().trim()).toBe(output);
+  expect(JSON.parse(proc.stdout.toString())).toEqual({
+    medians: [12.4, 9.8], outliers: [28.4], speedup: 1.42, valid: true,
+  });
+}, 30000);
+
+test("the README parity and configuration requirements apply to each competitor", () => {
+  const sample = report();
+  const validate = (configs: unknown[]) => validateBenchmarkResult({ ...sample, configs });
+  expect(validateBenchmarkResult(sample).valid).toBe(true);
+  expect(validate(sample.configs.slice(0, 1)).valid).toBe(false);
+  for (const role of ["default", "tuned"]) {
+    const result = validate(sample.configs.map(entry => ({ ...entry, role })));
+    expect(result.issues.map(i => i.rule)).toEqual(["multi_config"]);
+  }
+  for (const [index, entry] of sample.configs.entries()) {
+    for (const [key, value] of Object.entries({
+      verified: false, mismatches: 1, checkedItems: 0, witness: " ",
+    })) {
+      const configs = [...sample.configs];
+      const parity = { ...entry.parity, [key]: value };
+      configs[index] = { ...entry, parity };
+      const result = validate(configs);
+      expect(result.valid).toBe(false);
+      expect(result.issues.map(i => i.path)).toEqual([`$.configs[${index}].parity.${key}`]);
+    }
   }
 });
