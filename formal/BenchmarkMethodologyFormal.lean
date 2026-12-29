@@ -701,8 +701,8 @@ theorem complementary_quartile_ranks (n : Nat) :
   simp only [Nat.one_mul, hi]
   split <;> split <;> omega
 
-/-- The high endpoints of the reported tails reach the maximum only below
-    the indicated sample count. At the cutoff a full rank lies above them. -/
+/-- For nonempty samples the upper rank reaches the maximum through 20
+    observations for p95 and through 100 for p99. Both cutoffs are inclusive. -/
 theorem tail_rank_cutoffs (n : Nat) :
     (quantileHi n p95Q = n - 1 ↔ n ≤ 20) ∧
     (quantileHi n p99Q = n - 1 ↔ n ≤ 100) := by

@@ -251,11 +251,16 @@ describe("Statistical mathematical invariants (property-based)", () => {
 
   test("bootstrap CI satisfies ordering, determinism, and constant collapse over 40 trials", () => {
     const rng = createSeededRng(0x12345678);
+    let seedSensitiveTrials = 0;
     for (let t = 0; t < 40; t++) {
       const x = generatePositiveDistribution(rng, 12);
       const y = generatePositiveDistribution(rng, 12);
       const seed = Math.floor(rng() * 1_000_000);
       const ci = bootstrapMedianRatioCI(x, y, { resamples: 200, seed });
+      // Repeating the seed reproduces the interval exactly.
+      expect(bootstrapMedianRatioCI(x, y, { resamples: 200, seed })).toEqual(ci);
+      const reseeded = bootstrapMedianRatioCI(x, y, { resamples: 200, seed: seed + 1 });
+      if (reseeded.lower !== ci.lower || reseeded.upper !== ci.upper) seedSensitiveTrials++;
       expect(ci.lower).toBeLessThanOrEqual(ci.upper + 1e-12);
       expect(ci.lower).toBeGreaterThan(0);
 
@@ -269,6 +274,8 @@ describe("Statistical mathematical invariants (property-based)", () => {
       expect(collapsed.lower).toBeCloseTo(c1 / c2, 10);
       expect(collapsed.upper).toBeCloseTo(c1 / c2, 10);
     }
+    // Guards against a vacuous repeat check on intervals that never depend on the seed.
+    expect(seedSensitiveTrials).toBeGreaterThan(0);
   });
 
   test("methodology validator is fail-closed against any parity or quantile corruption", () => {

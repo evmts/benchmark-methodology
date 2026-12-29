@@ -6,7 +6,7 @@ import {
 import { createControversyResearchFlow } from "../smithers/research-controversies.flow.tsx";
 
 const ledger = (...lines: string[]) => validateControversyLedger(
-  ["# Findings", "## Landscape", "A previous suite", ...lines].join("\n"),
+  ["# Findings", "## Landscape", "- A previous suite", ...lines].join("\n"),
 );
 
 describe("fairness evidence in Markdown", () => {
@@ -48,8 +48,52 @@ describe("fairness evidence in Markdown", () => {
     expect(result.issues[0]?.message).toContain("2 of 3 controversies");
   });
 
+  const survey = (lines: string[], newline = "\n") => validateControversyLedger(
+    ["# Findings", "## Landscape", ...lines].join(newline),
+  );
+  const disputes = ["## Disputes", "Controversy: flags differ", "Countermeasure: publish both flags"];
+
+  test("a survey section that lists no suite is rejected for that reason alone", () => {
+    const rejected: Record<string, string[]> = {
+      "heading alone": disputes,
+      "prose": ["A previous suite", ...disputes],
+      "divider": ["---", ...disputes],
+      "spaced divider": ["- - -", ...disputes],
+      "empty bullet": ["- ", ...disputes],
+      "table header": ["| Suite | Flags |", ...disputes],
+      "table header and delimiter": ["| Suite | Flags |", "| --- | --- |", ...disputes],
+      "blank table row": ["| Suite | Flags |", "| --- | --- |", "|  |  |", ...disputes],
+      "list in another section": [...disputes, "## Notes", "- Suite A"],
+      "labels as list items": ["- Controversy: flags differ", "- Countermeasure: publish both flags"],
+      "list that completes a label": ["Controversy: flags differ", "Countermeasure:", "- Publish both flags"],
+    };
+    for (const [name, lines] of Object.entries(rejected)) {
+      expect(survey(lines).issues.map(entry => entry.message), name).toEqual([
+        "landscape survey section must list at least one existing suite as a table data row or list item",
+      ]);
+    }
+  });
+
+  test("list items and table data rows in the survey section count as suites", () => {
+    const accepted: Record<string, string[]> = {
+      "numbered item": ["1. Suite A", ...disputes],
+      "non-Latin item": ["* 基准套件", ...disputes],
+      "table row": ["| Suite | Flags |", "| :--- | ---: |", "| Suite A | default |", ...disputes],
+      "table without outer pipes": ["Suite | Flags", "--- | ---", "Suite A | default", ...disputes],
+      "item under a subheading": ["### Public suites", "Background.", "", "- Suite A", ...disputes],
+      "suite with nested labels": [
+        "- Suite A", "  - Controversy: flags differ", "  - Countermeasure: publish both flags",
+      ],
+    };
+    for (const [name, lines] of Object.entries(accepted)) {
+      for (const newline of ["\n", "\r\n"]) {
+        expect(survey(lines, newline), name).toEqual({ valid: true, issues: [] });
+      }
+    }
+  });
+
   test("a landscape heading at the wrong nesting depth is not a survey section", () => {
-    const result = validateControversyLedger("# Results\n### Landscape\nControversy: CPU\nCountermeasure: pin");
+    const result = validateControversyLedger("# Results\n### Landscape\n- Suite A\nControversy: CPU\nCountermeasure: pin");
     expect(result.issues).toHaveLength(1);
     expect(result.issues[0]?.message).toContain("landscape");
   });

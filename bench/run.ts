@@ -81,7 +81,7 @@ function summarizeBench(name: string, timesUs: number[], firstUs: number): Bench
 const tied = base200.map(x => Math.round(x));
 const spikes = samples1k.map((_, i) => i % 50 === 0 ? 500 : 10);
 const ledger = [
-  "# Findings", "## Existing suites", "Reference suite",
+  "# Findings", "## Existing suites", "- Reference suite", "## Disputes",
   ...Array.from({ length: 100 }, (_, i) =>
     `- Controversy: Case ${i}\n- Our Harness Countermeasure:\n  - Report both measurements for case ${i}`),
 ].join("\n");

@@ -301,22 +301,20 @@ export function geometricMeanSpeedup(
 }
 
 /**
- * Abramowitz & Stegun 7.1.26 approximation for erf(x), max error < 1.5e-7.
+ * Abramowitz & Stegun 7.1.26 approximation for erfc(x) = 1 - erf(x) with x >= 0,
+ * max absolute error < 1.5e-7. Returning the tail directly keeps small values that
+ * computing 1 - erf(x) would round to zero.
  */
-function erf(x: number): number {
-  if (x === 0) return 0;
-  const sign = x < 0 ? -1 : 1;
-  const ax = Math.abs(x);
-  const t = 1 / (1 + 0.3275911 * ax);
+function erfc(x: number): number {
+  if (x === 0) return 1;
+  const t = 1 / (1 + 0.3275911 * x);
   const poly =
     (((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t);
-  return sign * (1 - poly * Math.exp(-ax * ax));
+  return poly * Math.exp(-x * x);
 }
 
 function normalTwoSidedPValue(z: number): number {
-  const az = Math.abs(z);
-  const p = 1 - erf(az / Math.SQRT2);
-  return Math.min(1, Math.max(0, p));
+  return Math.min(1, erfc(Math.abs(z) / Math.SQRT2));
 }
 
 /**

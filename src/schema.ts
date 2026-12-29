@@ -445,6 +445,8 @@ export function validateBenchmarkSuite(
 
 const LEDGER_LABEL_RE = /\b(Controversy|(?:Our Harness )?Countermeasure):/gi;
 const LIST_ITEM_RE = /^(\s*)(?:[-*+]|\d+[.)])\s/;
+const SURVEY_HEADING_RE = /^##[ \t]+.*(?:landscape|existing|suite).*$/gim;
+const TABLE_DELIMITER_RE = /^[\s|:]*-[\s|:-]*$/;
 const WORD_RE = /[\p{L}\p{N}]/u;
 
 /**
@@ -466,9 +468,34 @@ function hasLabelText(markdown: string, label: string, index: number, end: numbe
 }
 
 /**
+ * Whether the survey section starting at `start` lists a suite: a list item or a table
+ * data row that contains text. The section ends at the next H1 or H2. Only the part before
+ * its first ledger label counts, so a dispute or its countermeasure is not a listed suite.
+ */
+function listsExistingSuite(markdown: string, start: number): boolean {
+  const section = markdown.slice(start).split(/^ {0,3}#{1,2}(?!\S)/m, 1)[0]!;
+  const survey = section.split(LEDGER_LABEL_RE, 1)[0]!;
+  let previous = "";
+  let inTable = false;
+  for (const line of survey.split("\n")) {
+    const item = LIST_ITEM_RE.exec(line);
+    if (item && WORD_RE.test(line.slice(item[0].length))) return true;
+    if (!line.includes("|")) {
+      inTable = false;
+    } else if (inTable) {
+      if (WORD_RE.test(line)) return true;
+    } else {
+      inTable = TABLE_DELIMITER_RE.test(line) && previous.includes("|");
+    }
+    previous = line;
+  }
+  return false;
+}
+
+/**
  * Validates a Phase-0 `research/controversies.md` ledger:
  * - Must have an H1 heading
- * - Must document at least one existing suite (landscape table or bullet list)
+ * - Must list at least one existing suite in a landscape section (table data row or list item)
  * - Must catalog at least one fairness controversy, each followed by its own non-empty Countermeasure
  */
 export function validateControversyLedger(markdown: string): ValidationResult {
@@ -480,12 +507,15 @@ export function validateControversyLedger(markdown: string): ValidationResult {
       message: "controversy ledger must begin with an H1 title",
     });
   }
-  const hasLandscapeSection = /^##[ \t]+.*(landscape|existing|suite)/im.test(markdown);
-  if (!hasLandscapeSection) {
+  const surveyHeadings = [...markdown.matchAll(SURVEY_HEADING_RE)];
+  if (!surveyHeadings.some((heading) => listsExistingSuite(markdown, heading.index + heading[0].length))) {
     issues.push({
       rule: "controversy_ledger",
       path: "research/controversies.md",
-      message: "controversy ledger must include a landscape survey section of existing benchmark suites",
+      message:
+        surveyHeadings.length === 0
+          ? "controversy ledger must include a landscape survey section of existing benchmark suites"
+          : "landscape survey section must list at least one existing suite as a table data row or list item",
     });
   }
   const labels = [...markdown.matchAll(LEDGER_LABEL_RE)];

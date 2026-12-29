@@ -45,10 +45,12 @@ test("positive affine transformations preserve outlier indices, reasons and scor
 test("relaxing both detectors cannot add a previously undisclosed observation", () => {
   const draw = generator(881);
   for (let size = 5; size <= 60; size++) {
-    const data = draw(size);
+    // The spike lies beyond every possible relaxed fence, so the subset check is never empty.
+    const data = [...draw(size), 200];
     const strict = detectOutliers(data, { tukeyK: 0.25, madThreshold: 1 });
     const relaxed = detectOutliers(data, { tukeyK: 1.5, madThreshold: 3 });
     const indices = new Set(strict.outliers.map(entry => entry.index));
+    expect(relaxed.outliers.map(entry => entry.index)).toContain(size);
     expect(relaxed.outliers.every(entry => indices.has(entry.index))).toBe(true);
   }
 });
@@ -109,7 +111,7 @@ test("every ordering violation identifies its original suite, configuration and 
 
 test("all subsets of four omitted countermeasures have exactly the expected ledger status", () => {
   for (let mask = 0; mask < 16; mask++) {
-    const rows = ["# Findings", "## Existing suites"];
+    const rows = ["# Findings", "## Existing suites", "- Suite A"];
     for (let i = 0; i < 4; i++) {
       rows.push(`Controversy: Case ${i}`);
       if (!(mask & (1 << i))) rows.push(`Countermeasure: Measure ${i}`);

@@ -238,6 +238,22 @@ describe("mannWhitneyU, cliffsDelta, and compareDistributions", () => {
     expect(ci1.lower).toBeLessThanOrEqual(ci1.upper);
   });
 
+  test("keeps a small positive p-value for fully separated samples and exactly 1 at z = 0", () => {
+    const low = Array.from({ length: 50 }, (_, i) => i + 1);
+    const high = low.map((value) => value + 100);
+    for (const mw of [mannWhitneyU(low, high), mannWhitneyU(high, low)]) {
+      expect(Math.abs(mw.zScore)).toBeCloseTo(1249.5 / Math.sqrt((2500 / 12) * 101), 10);
+      expect(mw.pValueTwoSided).toBeGreaterThan(0);
+      expect(mw.pValueTwoSided).toBeLessThan(1e-15);
+      // The exact normal tail is about 7.07e-18; the approximation is within 5% here.
+      expect(mw.pValueTwoSided / 7.07e-18).toBeCloseTo(1, 1);
+    }
+
+    const same = mannWhitneyU([1, 2, 3], [1, 2, 3]);
+    expect(Math.abs(same.zScore)).toBe(0);
+    expect(same.pValueTwoSided).toBe(1);
+  });
+
   test("cliffsDelta boundary values", () => {
     expect(cliffsDelta([1, 2, 3], [4, 5, 6]).delta).toBe(-1);
     expect(cliffsDelta([4, 5, 6], [1, 2, 3]).delta).toBe(1);

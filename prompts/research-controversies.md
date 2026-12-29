@@ -3,7 +3,7 @@
 Survey all existing public benchmarks, blog posts, GitHub issues, PRs, X/Twitter threads, and academic/protocol reports for **{{DOMAIN}}**.
 
 ## Required Ledger Format
-Save the ledger to `{{OUTPUT_PATH}}`. Use an H1 title and a `##` landscape heading. Give every dispute a `Controversy:` label with a description, followed by an `Our Harness Countermeasure:` label with a concrete rule. Keep the labels shown below so `validateControversyLedger` can check the file.
+Save the ledger to `{{OUTPUT_PATH}}`. Use an H1 title and a `##` landscape heading. Under that heading, list at least one existing suite in a list item or table data row before describing disputes. Give every dispute a `Controversy:` label with a description, followed by an `Our Harness Countermeasure:` label with a concrete rule. Keep the labels shown below so `validateControversyLedger` can check the file.
 
 ```markdown
 # Benchmark controversies in {{DOMAIN}}
