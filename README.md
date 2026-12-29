@@ -11,7 +11,7 @@ Reusable, controversy-first benchmarking methodology, agent skill ([`SKILL.md`](
 
 ## Core Principles
 
-1. **Controversy-First Design (Phase 0):** Survey existing public benchmarks and catalog fairness disputes in `research/controversies.md` *before* writing a harness. Every documented objection requires an explicit countermeasure (`validateControversyLedger`).
+1. **Controversy-First Design (Phase 0):** Survey existing public benchmarks and catalog fairness disputes in `research/controversies.md` *before* writing a harness. Under `## Existing suites`, name at least one suite in a list item or table data row before the first `Controversy:` label. Pair each controversy with its own `Countermeasure:`. [`validateControversyLedger`](src/schema.ts) rejects an empty survey even when every dispute has a response.
 2. **0-Diff Correctness Parity Gate:** Reject any performance measurement without deterministic semantic parity (`parity.verified === true`, `parity.mismatches === 0`, exact `stateRoot`, `receiptsRoot`, and gas used).
 3. **Per-Competitor Champion Agents (`>= 2` Configs):** Assign [`prompts/champion-agent.md`](./prompts/champion-agent.md) to *every* competitor, testing both an official default configuration and at least one tuned configuration with full build/CLI flags and explicit trade-off justifications.
 4. **Warm Steady-State vs Cold First-Pass Separation:** Separate and report both regimes (including page-cache-dropped Cold I/O vs Warm Steady-State for full nodes).
@@ -145,6 +145,10 @@ The medians are in milliseconds. The speedup is the geometric mean across two wo
 ```json
 {"medians":[12.4,9.8],"outliers":[28.4],"speedup":1.42,"valid":true}
 ```
+
+The single-workload comparison and the two-workload speedup answer different questions. For the first workload, the median ratio is 12.4 / 9.8, or about 1.27. With seed 42 and 2,000 resamples, `comparison.ratioCi` gives a 95% bootstrap interval of about 1.22 to 1.31. Record the seed and resample count with the original samples to reproduce the interval. Changing the seed can change its endpoints.
+
+The outlier example adds a 28.4 ms spike at index 5. Keep that observation in the report. Raising both `tukeyK` and `madThreshold` can remove flags, but it cannot flag a new index in the same sample.
 
 The validator checks the report’s declarations. By default it requires at least two configurations, including both `default` and `tuned`. Each needs a verified parity record with zero mismatches, a positive integer count and a nonempty witness. The benchmark runner must compare the actual state roots, receipts and gas use before recording that evidence.
 
