@@ -401,6 +401,10 @@ theorem quantile_affine_equivariance {xs : List Q} (h_ne : xs ≠ []) (a b : Q)
   simp only [List.length_map, List.getElem_map]
   exact lerp_affine a b _ _ _
 
+private theorem eqv_neg {x y : Q} (h : x ≈ y) : -x ≈ -y := by
+  change -x.num * (y.den : Int) = -y.num * (x.den : Int)
+  rw [Int.neg_mul, Int.neg_mul, h]
+
 /-- Corollary: IQR is translation-invariant and scale-equivariant:
 `iqr (a·X + b) ≈ a · iqr X`.
 The identity is positional for arbitrary `a`; it describes the IQR of the transformed
@@ -423,15 +427,7 @@ theorem iqr_affine_scale {xs : List Q} (h_ne : xs ≠ []) (a b : Q) :
       ((((a.den * x3.den) * b.den) * ((a.den * x1.den) * b.den) : Nat) : Int)
     simp only [Int.natCast_mul]
     grind
-  have hneg : -(quantile (xs.map (fun x => a * x + b)) (by simp [h_ne]) quarter quarter_le_one) ≈
-      -(a * x1 + b) := by
-    have eqv_neg : ∀ {u v : Q}, u ≈ v → -u ≈ -v := by
-      intro u v h
-      unfold eqv at h ⊢
-      change (-u.num) * (v.den : Int) = (-v.num) * (u.den : Int)
-      rw [Int.neg_mul, Int.neg_mul, h]
-    exact eqv_neg hq1
-  exact eqv_trans (eqv_add hq3 hneg) hsub
+  exact eqv_trans (eqv_add hq3 (eqv_neg hq1)) hsub
 
 -- Negating `[0, 1, 2]` reverses its order: the positional identity yields `-1`,
 -- while the IQR of the re-sorted sample is `1`.
@@ -440,6 +436,149 @@ example :
   unfold eqv; decide +kernel
 example : iqr [ofInt (-2), ofInt (-1), ofInt 0] (by simp) ≈ one := by
   unfold eqv; decide +kernel
+
+/-! ### Re-sorted samples under decreasing affine maps -/
+
+/-- Complementary positions either both land on observations, or interpolate
+between reflected neighbors with complementary fractional weights. -/
+private theorem reflected_positions {a b d m : Nat} (hd : 0 < d) (hsum : a + b = d * m) :
+    (a / d + b / d = m ∧ a % d = 0 ∧ b % d = 0) ∨
+    (a / d + b / d + 1 = m ∧ a % d + b % d = d ∧ a % d ≠ 0 ∧ b % d ≠ 0) := by
+  have ha := Nat.div_add_mod a d
+  have hr := Nat.mod_lt a hd
+  by_cases h : a % d = 0
+  · have hle : a / d ≤ m := Nat.le_of_mul_le_mul_left (by omega) hd
+    have hb : b / d = m - a / d ∧ b % d = 0 := by
+      apply (Nat.div_mod_unique hd).mpr
+      rw [Nat.mul_sub_left_distrib]
+      omega
+    left
+    omega
+  · have hlt : a / d < m := Nat.lt_of_mul_lt_mul_left (by omega : d * (a / d) < d * m)
+    have hmul := Nat.mul_le_mul_left d hlt
+    rw [Nat.mul_succ] at hmul
+    have hb : b / d = m - (a / d + 1) ∧ b % d = d - a % d := by
+      apply (Nat.div_mod_unique hd).mpr
+      rw [Nat.mul_sub_left_distrib, Nat.mul_succ]
+      omega
+    right
+    omega
+
+private theorem lerp_reflected (x y : Q) {r s d : Nat} (hd : 0 < d) (h : r + s = d) :
+    lerp x y ⟨r, d, hd⟩ ≈ lerp y x ⟨s, d, hd⟩ := by
+  have hs : (s : Int) = (d : Int) - r := by omega
+  simp only [lerp, eqv, HAdd.hAdd, Add.add, add, HMul.hMul, Mul.mul, mul, HSub.hSub,
+    Sub.sub, sub, neg, hs]
+  grind
+
+theorem complement_le_one {q : Q} (hq : zero ≤q q) : one - q ≤q one := by
+  have hn := (nonNeg_iff q).mpr hq
+  apply (le_one_iff _).mpr
+  change 1 * (q.den : Int) + -q.num * 1 ≤ ((1 * q.den : Nat) : Int)
+  simp [NonNeg] at hn ⊢
+  omega
+
+/-- Reversing the list exchanges q and 1 − q for all exact Type-7 quantiles. -/
+theorem quantile_reverse {xs : List Q} (hne : xs ≠ []) {q : Q}
+    (hq0 : zero ≤q q) (hq1 : q ≤q one) :
+    quantile xs.reverse (by simp [hne]) q hq1 ≈
+      quantile xs hne (one - q) (complement_le_one hq0) := by
+  have hn := (nonNeg_iff q).mpr hq0
+  have hu := (le_one_iff q).mp hq1
+  have hden : (one - q).den = q.den := Nat.one_mul _
+  have hnum : q.num.toNat + (one - q).num.toNat = q.den := by
+    change q.num.toNat + (1 * (q.den : Int) + -q.num * 1).toNat = q.den
+    unfold NonNeg at hn
+    omega
+  have hpos := reflected_positions q.den_pos
+    (show q.num.toNat * (xs.length - 1) + (one - q).num.toNat * (xs.length - 1) =
+      q.den * (xs.length - 1) by rw [← Nat.add_mul, hnum])
+  unfold quantile
+  simp only [List.length_reverse, List.getElem_reverse]
+  rcases hpos with ⟨hlo, hr, hs⟩ | ⟨hlo, hsum, hr, hs⟩
+  · simp only [quantileHi, quantileWeight, quantileRem, quantileLo, hden, hr, hs, ite_true]
+    simp only [Nat.sub_eq_of_eq_add' hlo.symm]
+    exact eqv_refl _
+  · simp only [quantileHi, quantileWeight, quantileRem, quantileLo, hden, hr, hs, ite_false]
+    rw [Nat.add_assoc] at hlo
+    simp only [Nat.sub_add_eq, Nat.sub_eq_of_eq_add' hlo.symm, Nat.add_sub_cancel]
+    exact lerp_reflected _ _ q.den_pos hsum
+
+/-- For a nonpositive scale, reverse before mapping to keep the sample sorted. -/
+theorem sortedQ_reverse_map_affine {xs : List Q} (hs : SortedQ xs) {a : Q}
+    (ha : a ≤q zero) (b : Q) :
+    SortedQ (xs.reverse.map (fun x => a * x + b)) := by
+  unfold SortedQ at *
+  rw [List.pairwise_map, List.pairwise_reverse]
+  apply hs.imp
+  intro x y hxy
+  apply add_le_add _ (le_refl b)
+  have han : a.num ≤ 0 := by simpa [le, zero, ofInt] using ha
+  have h := Int.mul_le_mul_of_nonpos_left han hxy
+  have hd := Int.mul_le_mul_of_nonneg_right h (Int.le_of_lt (den_int_pos a))
+  change a.num * y.num * ((a.den * x.den : Nat) : Int) ≤
+    a.num * x.num * ((a.den * y.den : Nat) : Int)
+  simp only [Int.natCast_mul]
+  grind
+
+/-- The quantile of a decreasing affine image uses the complementary quantile
+of the original sample. The reverse restores ascending order, including ties. -/
+theorem quantile_decreasing_affine {xs : List Q} (hne : xs ≠ []) (hs : SortedQ xs)
+    {a : Q} (ha : a ≤q zero) (b : Q) {q : Q} (hq0 : zero ≤q q) (hq1 : q ≤q one) :
+    SortedQ (xs.reverse.map (fun x => a * x + b)) ∧
+    quantile (xs.reverse.map (fun x => a * x + b)) (by simp [hne]) q hq1 ≈
+      a * quantile xs hne (one - q) (complement_le_one hq0) + b := by
+  refine ⟨sortedQ_reverse_map_affine hs ha b, ?_⟩
+  exact eqv_trans (quantile_affine_equivariance (by simp [hne]) a b hq1)
+    (eqv_add (eqv_mul (eqv_refl a) (quantile_reverse hne hq0 hq1)) (eqv_refl b))
+
+/-- Reversal swaps the quartiles, negating the positional interquartile range. -/
+theorem iqr_reverse {xs : List Q} (hne : xs ≠ []) :
+    iqr xs.reverse (by simp [hne]) ≈ -iqr xs hne := by
+  have h3 := quantile_reverse hne (by unfold le zero ofInt threeQuarters; decide) threeQuarters_le_one
+  have h1 := quantile_reverse hne (by unfold le zero ofInt quarter; decide) quarter_le_one
+  refine eqv_trans (eqv_add h3 (eqv_neg h1)) ?_
+  have swap (x y : Q) : x - y ≈ -(y - x) := by
+    simp only [eqv, HSub.hSub, Sub.sub, sub, add, Neg.neg, neg]
+    grind
+  exact swap (quantile xs hne quarter quarter_le_one)
+    (quantile xs hne threeQuarters threeQuarters_le_one)
+
+/-- For a re-sorted sample under a nonpositive scale, IQR scales by its magnitude. -/
+theorem iqr_decreasing_affine {xs : List Q} (hne : xs ≠ []) (hs : SortedQ xs)
+    {a : Q} (ha : a ≤q zero) (b : Q) :
+    SortedQ (xs.reverse.map (fun x => a * x + b)) ∧
+    iqr (xs.reverse.map (fun x => a * x + b)) (by simp [hne]) ≈ -a * iqr xs hne := by
+  refine ⟨sortedQ_reverse_map_affine hs ha b, ?_⟩
+  refine eqv_trans (iqr_affine_scale (by simp [hne]) a b) ?_
+  refine eqv_trans (eqv_mul (eqv_refl a) (iqr_reverse hne)) ?_
+  simp only [eqv, HMul.hMul, Mul.mul, mul, Neg.neg, neg]
+  grind
+
+private theorem fence_image (a b k x w : Q) :
+    (a * x + b) - k * (-a * w) ≈ a * (x + k * w) + b ∧
+    (a * x + b) + k * (-a * w) ≈ a * (x - k * w) + b := by
+  simp only [eqv, HAdd.hAdd, Add.add, add, HMul.hMul, Mul.mul, mul, HSub.hSub,
+    Sub.sub, sub, Neg.neg, neg]
+  constructor <;> grind
+
+/-- The lower and upper Tukey fences in `detectOutliers` exchange roles under
+a decreasing affine map, for any common multiplier k (including zero IQR). -/
+theorem tukey_fences_decreasing_affine {xs : List Q} (hne : xs ≠ []) (hs : SortedQ xs)
+    {a : Q} (ha : a ≤q zero) (b k : Q) :
+    let ys := xs.reverse.map (fun x => a * x + b)
+    let hy : ys ≠ [] := by simp [ys, hne]
+    quantile ys hy quarter quarter_le_one - k * iqr ys hy ≈
+      a * (quantile xs hne threeQuarters threeQuarters_le_one + k * iqr xs hne) + b ∧
+    quantile ys hy threeQuarters threeQuarters_le_one + k * iqr ys hy ≈
+      a * (quantile xs hne quarter quarter_le_one - k * iqr xs hne) + b := by
+  have h1 := (quantile_decreasing_affine hne hs ha b
+    (by unfold le zero ofInt quarter; decide) quarter_le_one).2
+  have h3 := (quantile_decreasing_affine hne hs ha b
+    (by unfold le zero ofInt threeQuarters; decide) threeQuarters_le_one).2
+  have hw := eqv_mul (eqv_refl k) (iqr_decreasing_affine hne hs ha b).2
+  exact ⟨eqv_trans (eqv_add h1 (eqv_neg hw)) (fence_image a b k _ _).1,
+    eqv_trans (eqv_add h3 hw) (fence_image a b k _ _).2⟩
 
 /-! ## Section 3: Fleming & Wallace (1986) Geometric Mean Ratio Baseline-Independence -/
 
